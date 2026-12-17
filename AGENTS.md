@@ -214,11 +214,17 @@ A task or feature is complete only when all applicable items are satisfied:
 
 ## 15. How a New Agent Should Onboard
 
-Follow this exact sequence at the start of any session:
+**Before making any changes**, every agent must follow this exact sequence:
 
-1. **Read Root Rules:** Read this file (`AGENTS.md`).
-2. **Inspect Live Project State:** Read [docs/README.md](docs/README.md), [docs/project/feature-status.md](docs/project/feature-status.md), [docs/project/implementation-plan.md](docs/project/implementation-plan.md), and [docs/project/known-issues.md](docs/project/known-issues.md).
-3. **Read Scoped Instructions:** Read [backend/AGENTS.md](backend/AGENTS.md) if working on Python/FastAPI/AI/data layers, and [frontend/AGENTS.md](frontend/AGENTS.md) if working on React/TypeScript UI.
-4. **Verify Actual Files:** Inspect the directory tree before editing—never assume planned files exist until verified on disk.
-5. **Follow Standard Workflows:** Check [.agent/workflows/](.agent/workflows/implement-feature.md) for the checklist matching your task (`implement-feature`, `fix-bug`, `add-api-endpoint`, `code-review`, `release-check`).
-6. **Verify & Document:** Run tests, apply Documentation Governance updates, and report only verified facts and file paths.
+1. Read [AGENTS.md](AGENTS.md) (this file).
+2. Read your tool-specific instruction file ([GEMINI.md](GEMINI.md), [CLAUDE.md](CLAUDE.md), [.cursor/rules/core-governance.mdc](.cursor/rules/core-governance.mdc), and scoped [backend/AGENTS.md](backend/AGENTS.md) / [frontend/AGENTS.md](frontend/AGENTS.md)).
+3. Read [docs/project/agent-handoff.md](docs/project/agent-handoff.md).
+4. Read [docs/project/feature-status.md](docs/project/feature-status.md).
+5. Read the relevant architecture ([docs/architecture/README.md](docs/architecture/README.md)) and API documentation ([docs/api/README.md](docs/api/README.md)).
+6. Inspect the existing implementation on disk (never assume planned files exist).
+7. Identify the next incomplete task from [docs/project/agent-handoff.md](docs/project/agent-handoff.md) and [docs/project/implementation-plan.md](docs/project/implementation-plan.md).
+
+**Non-negotiables:**
+- Do not assume anything from previous conversations.
+- Do not implement features until you understand the current repository state.
+- Check [.agent/workflows/](.agent/workflows/implement-feature.md) for the matching task checklist, and update `docs/project/agent-handoff.md` and `docs/project/feature-status.md` before finishing.

@@ -6,10 +6,19 @@ alwaysApply: true
 
 # Core Repository Adapter (Cursor)
 
-Read and follow the canonical specification in [AGENTS.md](../../AGENTS.md) before making changes.
+Before making any changes:
+1. Read [AGENTS.md](../../AGENTS.md).
+2. Read your tool-specific rules (`core-governance.mdc`, plus `backend.mdc` / `frontend.mdc` when applicable).
+3. Read [docs/project/agent-handoff.md](../../docs/project/agent-handoff.md).
+4. Read [docs/project/feature-status.md](../../docs/project/feature-status.md).
+5. Read relevant [docs/architecture/README.md](../../docs/architecture/README.md) and [docs/api/README.md](../../docs/api/README.md).
+6. Inspect the existing implementation on disk.
+7. Identify the next incomplete task.
+
+Do not assume anything from previous conversations. Do not implement features until you understand the current repository state.
 
 - **Documentation Index:** [docs/README.md](../../docs/README.md)
-- **Live Project State:** [docs/project/feature-status.md](../../docs/project/feature-status.md) and [docs/project/known-issues.md](../../docs/project/known-issues.md)
+- **Known Issues:** [docs/project/known-issues.md](../../docs/project/known-issues.md)
 - **Reusable Workflows:** [.agent/workflows/](../../.agent/workflows/implement-feature.md)
 
 Key non-negotiables:

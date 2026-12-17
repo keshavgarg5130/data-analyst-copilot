@@ -6,6 +6,7 @@ This directory is the canonical record of **what we are building**, **how it is 
 
 | File | Purpose | Update Trigger |
 | :--- | :--- | :--- |
+| [agent-handoff.md](agent-handoff.md) | Current repo state & immediate next task | **Mandatory** at end of any state-changing session |
 | [requirements.md](requirements.md) | Functional & non-functional requirements | Scope or requirement changes |
 | [implementation-plan.md](implementation-plan.md) | Phased engineering execution plan | Phase milestones or re-sequencing |
 | [feature-status.md](feature-status.md) | Live status of every capability | **Mandatory** on every major feature |

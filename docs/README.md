@@ -22,6 +22,7 @@ Welcome to the **Data Analyst Copilot** documentation hub. All documentation liv
 
 ## Governance Quick Reference
 
+- Every agent must read [docs/project/agent-handoff.md](project/agent-handoff.md) and [docs/project/feature-status.md](project/feature-status.md) before making changes (and update them before handoff).
 - Major features must update [docs/project/feature-status.md](project/feature-status.md).
 - Architectural changes must record an ADR under [docs/decisions/](decisions/README.md).
 - API changes must update [docs/api/README.md](api/README.md).

@@ -2,14 +2,23 @@
 
 This file adapts Gemini-based coding agents (such as Antigravity and Gemini CLI) to the canonical repository specification. **Do not treat this file as a separate rule set.**
 
-## Canonical Instructions
+## Mandatory Pre-Change Protocol
 
-1. **Root Specification:** Read and follow [AGENTS.md](AGENTS.md) as the primary source of truth.
-2. **Scoped Rules:**
-   - Backend (`backend/**`): [backend/AGENTS.md](backend/AGENTS.md)
-   - Frontend (`frontend/**`): [frontend/AGENTS.md](frontend/AGENTS.md)
-3. **Documentation & Project State:** Start at [docs/README.md](docs/README.md) and inspect [docs/project/feature-status.md](docs/project/feature-status.md) before proposing or implementing changes.
-4. **Standard Workflows:** Follow the checklists in [.agent/workflows/](.agent/workflows/implement-feature.md) (`implement-feature.md`, `fix-bug.md`, `add-api-endpoint.md`, `code-review.md`, `release-check.md`).
+Before making any changes:
+1. Read [AGENTS.md](AGENTS.md).
+2. Read this file (`GEMINI.md`) and applicable scoped rules ([backend/AGENTS.md](backend/AGENTS.md), [frontend/AGENTS.md](frontend/AGENTS.md)).
+3. Read [docs/project/agent-handoff.md](docs/project/agent-handoff.md).
+4. Read [docs/project/feature-status.md](docs/project/feature-status.md).
+5. Read relevant architecture ([docs/architecture/README.md](docs/architecture/README.md)) and API documentation ([docs/api/README.md](docs/api/README.md)).
+6. Inspect the existing implementation on disk.
+7. Identify the next incomplete task.
+
+Do not assume anything from previous conversations. Do not implement features until you understand the current repository state.
+
+## Canonical References
+
+- **Documentation Hub:** [docs/README.md](docs/README.md)
+- **Standard Workflows:** [.agent/workflows/](.agent/workflows/implement-feature.md) (`implement-feature.md`, `fix-bug.md`, `add-api-endpoint.md`, `code-review.md`, `release-check.md`)
 
 ## Operational Reminders
 

@@ -2,14 +2,23 @@
 
 This file adapts Claude Code and compatible agents to the canonical repository specification. **Do not duplicate rules here; always defer to `AGENTS.md`.**
 
-## Canonical Instructions
+## Mandatory Pre-Change Protocol
 
-1. **Root Specification:** Read and follow [AGENTS.md](AGENTS.md) before planning or editing code.
-2. **Scoped Rules:**
-   - Backend (`backend/**`): [backend/AGENTS.md](backend/AGENTS.md)
-   - Frontend (`frontend/**`): [frontend/AGENTS.md](frontend/AGENTS.md)
-3. **Documentation & Live State:** Navigate via [docs/README.md](docs/README.md) and check [docs/project/feature-status.md](docs/project/feature-status.md) and [docs/project/known-issues.md](docs/project/known-issues.md).
-4. **Task Workflows:** Use the step-by-step checklists in [.agent/workflows/](.agent/workflows/implement-feature.md) (`implement-feature.md`, `fix-bug.md`, `add-api-endpoint.md`, `code-review.md`, `release-check.md`).
+Before making any changes:
+1. Read [AGENTS.md](AGENTS.md).
+2. Read this file (`CLAUDE.md`) and applicable scoped rules ([backend/AGENTS.md](backend/AGENTS.md), [frontend/AGENTS.md](frontend/AGENTS.md)).
+3. Read [docs/project/agent-handoff.md](docs/project/agent-handoff.md).
+4. Read [docs/project/feature-status.md](docs/project/feature-status.md).
+5. Read relevant architecture ([docs/architecture/README.md](docs/architecture/README.md)) and API documentation ([docs/api/README.md](docs/api/README.md)).
+6. Inspect the existing implementation on disk.
+7. Identify the next incomplete task.
+
+Do not assume anything from previous conversations. Do not implement features until you understand the current repository state.
+
+## Canonical References
+
+- **Documentation Hub:** [docs/README.md](docs/README.md) and [docs/project/known-issues.md](docs/project/known-issues.md)
+- **Task Workflows:** [.agent/workflows/](.agent/workflows/implement-feature.md) (`implement-feature.md`, `fix-bug.md`, `add-api-endpoint.md`, `code-review.md`, `release-check.md`)
 
 ## Verification & Governance
 
