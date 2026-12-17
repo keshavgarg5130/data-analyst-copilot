@@ -1,6 +1,6 @@
 # 0002: DuckDB for Analytical SQL Execution
 
-- **Status:** Accepted (Target Architecture; Pre-Implementation)
+- **Status:** Accepted (Implemented — Phases 2–3)
 - **Date:** 2026-12-17
 - **Deciders:** Project Owner, Architecture Team
 

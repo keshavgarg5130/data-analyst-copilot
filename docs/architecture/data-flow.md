@@ -1,108 +1,128 @@
 # Data Flow
 
-> **Status:** Approved Target Design (Pre-Implementation). Flows below describe the planned runtime behavior across planned modules. See [docs/project/feature-status.md](../project/feature-status.md).
+> **Status:** Implemented and verified offline for Phases 1–3 (CSV dataset upload/profile flow and Copilot/direct SQL flows use `FakeLLMProvider`/mocked SDK in tests). Live Gemini calls and Docker Compose runtime remain unverified. See [docs/project/feature-status.md](../project/feature-status.md).
 
 ---
 
-## 1. End-to-End Natural-Language Query Flow
+## 1. End-to-End Natural-Language Copilot Flow (Implemented — Phase 3, Offline-Verified)
 
 ```text
 [User Question]
       │
       ▼
-1. React UI (CopilotChatFeature)
-      │  POST /api/v1/sessions/{session_id}/queries
+1. React AnalysisWorkspace / useCopilotSessions
+      │  POST /api/v1/sessions/{session_id}/messages
+      │  { content, dataset_ids? } with AbortSignal
       ▼
-2. FastAPI Router (queries router)
-      │  Validates QueryRequest DTO; generates/propagates request_id
+2. FastAPI Sessions Router -> CopilotService
+      │  Validates body (content 1–4000 chars, optional dataset_ids <= 10)
+      │  Loads session (404 SESSION_NOT_FOUND) and effective authorized dataset_ids
+      │  Validates any override dataset IDs (404 DATASET_NOT_FOUND)
+      │  Loads last MAX_CONTEXT_MESSAGES persisted user/assistant messages
       ▼
-3. CopilotService & Agent Orchestrator
-      │  Loads dataset schema/profile + bounded session history from SQLite
-      │  Assembles prompt with delimited untrusted dataset metadata
+3. CopilotOrchestrator (bounded loop)
+      │  Builds system prompt with <untrusted_dataset_metadata> dataset IDs
+      │  Passes provider-neutral tool definitions (8 tools)
       ▼
-4. LLM Provider (GeminiProvider implementing LLMProvider)
-      │  Requests next step (tool call or final structured answer)
+4. LLMProvider (GeminiProvider in production; FakeLLMProvider in tests)
+      │  generate(messages, tools, timeout_seconds)
+      │  Returns normalized content and/or LLMToolCall list
+      │  Missing GEMINI_API_KEY -> 501 AI_PROVIDER_NOT_CONFIGURED
       ▼
-5. Tool Registry (Controlled Dispatch)
-      │  Validates tool name & Pydantic input schema; checks iteration budget
+5. Loop while tool calls are requested (budgets: MAX_AGENT_STEPS, MAX_TOOL_CALLS)
+      │  ToolRegistry.execute(name, arguments, ToolContext)
+      │  Validates strict Pydantic args + dataset authorization/context
+      │  Returns ToolExecutionResult (success output or typed error result)
+      │  Compacts output to MAX_TOOL_OUTPUT_CHARS and appends tool message
+      │  Extracts bounded chart_data (<=200 pts), table_data (<=100 rows), notes
       ▼
-6. Analytics Services (SQLSafetyValidator + DuckDBRunner / Profiler)
-      │  Parses SQL AST -> verifies read-only SELECT/WITH on dataset view
+6. Analytical Tools / Read-Only SQL Guardrails (for SQL tool)
+      │  validate_readonly_sql: SQLGlot single SELECT/WITH/set-op,
+      │  allowlisted relation/CTEs only, blocked DDL/DML/external I/O functions
+      │  run_readonly_query: read-only DuckDB, external access disabled,
+      │  512MB/2 threads, interrupt timeout, MAX_QUERY_ROWS + 1 fetch
       ▼
-7. DuckDB / Pandas Engine
-      │  Executes query with QUERY_TIMEOUT_SECONDS & MAX_QUERY_ROWS + 1 cap
-      │  Returns typed columns, rows, row_count, truncated flag
+7. Final model answer (no tool calls)
+      │  Must be non-empty else 502 AI_INVALID_OUTPUT
+      │  Exceeding budgets -> 502 AI_STEP_LIMIT_EXCEEDED
       ▼
-8. Agent Orchestrator -> LLM Provider
-      │  Receives bounded tool output; requests final insight & chart spec
+8. CopilotService -> SQLite Repositories (single commit)
+      │  Persists user + assistant messages atomically with content,
+      │  bounded tool_calls/tool_results, table_data, chart_data, notes;
+      │  updates session.updated_at and dataset_ids when overridden
+      │  (separate query_executions audit logging is deferred)
       ▼
-9. CopilotService -> SQLite Repositories
-      │  Persists user message, assistant message, SQL, & QueryExecution record
+9. FastAPI -> React UI
+      │  200 OK MessageExchangeResponse { session, user_message, assistant_message }
       ▼
-10. FastAPI -> React UI
-      │  Returns QueryResponse JSON (answer, sql, columns, rows, chart_spec)
-      ▼
-[React Visualization: Answer Markdown + SQL Preview + Result Table + Chart]
+[React UI: Answer text + tool activity chips + result table + chart + assumptions/limitations]
 ```
 
-### Step-by-Step Walkthrough
+### Failure & Retry Notes
 
-1. **User Question -> React:** The user submits a natural-language question in an active session. React enters a `loading` state, disables duplicate submission, and sends `POST /api/v1/sessions/{session_id}/queries` with an `AbortSignal`.
-2. **React -> FastAPI:** FastAPI validates the JSON body via Pydantic (`QueryCreateRequest`), resolves the `session_id` and linked `dataset_id`, and delegates to `CopilotService`.
-3. **FastAPI -> Agent Orchestrator:** The orchestrator fetches the dataset's cached schema/profile and the last `N` messages from SQLite (never loading raw uploaded files into the prompt), wrapping dataset identifiers and sample values inside explicit untrusted-data delimiters.
-4. **Agent Orchestrator -> LLM Provider:** The orchestrator calls `LLMProvider.generate(...)` with the system prompt, tool declarations, and conversation context.
-5. **LLM Provider -> Tool Registry:** When Gemini requests a tool (e.g., `run_readonly_sql`, `profile_column`, `sample_rows`, `recommend_chart`), the orchestrator passes the call to the [Tool Registry](../ai/tool-registry.md), which checks allowlist membership, Pydantic schema validity, and remaining iteration/token budget.
-6. **Tool Registry -> Analytics Services:** For `run_readonly_sql`, `SQLSafetyValidator` inspects the SQL AST to ensure a single read-only `SELECT`/`WITH` query targeting only the session's registered dataset relation.
-7. **Analytics Services -> DuckDB/Pandas:** `DuckDBRunner` executes the validated query in an isolated read-only execution context with memory/thread bounds, `QUERY_TIMEOUT_SECONDS`, and `LIMIT MAX_QUERY_ROWS + 1` (to set `truncated: true` accurately).
-8. **DuckDB/Pandas -> LLM Response:** The bounded tool result (summarized/capped if needed) is returned to the orchestrator, which passes it back to Gemini to produce a grounded natural-language explanation and optional `ChartSpec`. If a SQL error occurs (e.g., invalid column), the orchestrator feeds the sanitized error back for at most one self-correction retry within the step budget.
-9. **Persistence & API Response:** `CopilotService` commits the user message, assistant message, and `QueryExecution` audit record to SQLite and returns the structured `QueryResponse`.
-10. **React Visualization:** React renders the assistant insight, collapsible SQL preview, paginated/scrollable result table (with a clear truncation badge when `truncated === true`), and chart component if `chart_spec` is present.
+- Provider transient failures (`429`, `5xx`, timeouts) retry up to `LLM_MAX_RETRIES` with exponential backoff (`LLM_RETRY_BACKOFF_SECONDS`); final `429` maps to `429 AI_RATE_LIMITED`, other provider failures to `502 AI_PROVIDER_ERROR`.
+- Tool validation/validation errors are returned to the model as tool results within budget rather than throwing; the model can correct arguments/SQL and continue. The prompt guides at most one SQL correction; there is no separate SQL retry counter.
+- If orchestration raises before persistence, no user/assistant message is committed. Frontend preserves the draft and surfaces error/retry (including missing-key guidance for `AI_PROVIDER_NOT_CONFIGURED`).
+- `GET /api/v1/sessions/{id}` returns persisted messages/artifacts; the UI renders tool activity and latest generated SQL from assistant tool-call arguments.
 
 ---
 
-## 2. CSV / Parquet Upload & Processing Flow
+## 2. CSV Upload & Processing Flow (Implemented — Phase 2, CSV-Only)
 
 ```text
-[User Selects CSV/Parquet File]
+[User Selects CSV File]
       │
       ▼
-1. React DatasetUploader (client-side extension/size pre-check + upload progress)
+1. React DatasetSection (accepts .csv, disables upload while pending)
       │  POST /api/v1/datasets (multipart/form-data)
       ▼
 2. FastAPI Datasets Router
-      │  Streams upload while enforcing MAX_UPLOAD_MB byte cap
+      │  Streams upload chunks while enforcing MAX_UPLOAD_MB byte cap
       ▼
-3. Upload Security & Storage Service
-      │  Validates extension (.csv, .parquet) & MIME type
-      │  Generates server UUID filename -> writes to UPLOAD_DIR/<uuid>.<ext>
+3. DatasetService (Upload + Storage)
+      │  Requires .csv display filename (sanitized; path stripped)
+      │  Writes temporary file, generates dataset UUID -> UPLOAD_DIR/<uuid>.csv
       ▼
-4. Analytics Ingestion & Profiler (DuckDB + Pandas)
-      │  Parses file safely -> validates non-empty tabular structure
-      │  Materializes DuckDB table/view (ds_<uuid_hex>) in DUCKDB_DIR
-      │  Computes schema (column names, DuckDB types) & summary profile
+4. CSV Ingestion (worker thread)
+      │  Rejects NUL/control chars, decodes UTF-8/BOM/CP1252/Latin-1
+      │  Sniffs delimiter (, ; tab |), validates non-empty/unique headers & row widths
+      │  Enforces MAX_DATASET_ROWS and MAX_DATASET_COLUMNS
+      │  Writes normalized UTF-8 CSV and returns parsed DataFrame
       ▼
-5. SQLite Metadata Repository (Transaction Commit)
-      │  Inserts Dataset record (metadata, schema_json, profile_json, stats)
+5. Pandas Profiler (worker thread)
+      │  Computes schema (dtype + semantic type) and per-column summary profile
+      │  (missing counts/%, unique counts, numeric stats, top categorical values,
+      │   date-like detection, duplicate row count)
       ▼
-6. FastAPI -> React
+6. DuckDB Store (worker thread)
+      │  Materializes ds_<uuid_hex> table into DUCKDB_DIR/analytics.duckdb
+      ▼
+7. SQLite Metadata Repository (Transaction Commit)
+      │  Inserts Dataset record (metadata, columns JSON, profile JSON)
+      ▼
+8. FastAPI -> React
       │  Returns 201 Created with DatasetDetailResponse
       ▼
-[React Dataset Workspace: Displays Schema, Stats, & Sample Preview]
+[React Dataset Workspace: Displays Dataset List + Schema/Profile Inspector]
 ```
 
 ### Failure Rollback Rules During Upload
-- If file size exceeds `MAX_UPLOAD_MB`, streaming aborts immediately with `413 PAYLOAD_TOO_LARGE` and removes any partial temp file.
-- If DuckDB/Pandas fails to parse the CSV/Parquet file (corrupt header, binary garbage, zero columns), the temporary upload file and any partial DuckDB table are deleted and the API returns `422 INVALID_DATASET_FILE`.
-- If SQLite commit fails, the stored upload file and DuckDB relation are cleaned up so no orphaned files remain.
+- If file size exceeds `MAX_UPLOAD_MB`, streaming aborts immediately with `413 PAYLOAD_TOO_LARGE`; the partial temp file is removed.
+- If ingestion fails (NUL/control chars, unsupported encoding, malformed/ragged CSV, empty/duplicate header, empty file, row/column limit), the API returns `422 INVALID_DATASET_FILE` and leaves no stored file, DuckDB table, or SQLite row.
+- For non-`.csv` filenames (including `.parquet`), the API returns `415 UNSUPPORTED_MEDIA_TYPE` without storing anything (see [ADR-0006](../decisions/0006-csv-only-phase-2-ingestion.md)).
+- If DuckDB materialization or SQLite commit fails, the stored upload file and any created DuckDB table are cleaned up so no orphaned artifacts remain.
+- On `DELETE /api/v1/datasets/{dataset_id}`, the DuckDB table, stored file, and SQLite row are removed together. Existing session `dataset_ids` are not rewritten (documented limitation).
 
 ---
 
-## 3. Direct SQL Inspection / Re-run Flow (FR-08)
+## 3. Direct SQL Inspection / Re-run Flow (Implemented — Phase 3)
 
-1. User edits or inspects generated SQL in the React SQL drawer and clicks **Run SQL**.
-2. React sends `POST /api/v1/sessions/{session_id}/sql` with `{ "sql": "..." }`.
-3. FastAPI bypasses the LLM entirely and passes the SQL directly through `SQLSafetyValidator` -> `DuckDBRunner`.
-4. `QueryExecution` is logged in SQLite with `source = "manual"`, and results render using the exact same `QueryResults` UI component.
+1. The Copilot UI extracts generated `arguments.sql` from the latest tool call and offers **Edit in SQL runner** (prefills the session's SQL editor). Users can also write/edit SQL directly.
+2. React sends `POST /api/v1/sessions/{session_id}/sql` with `{ "sql": "...", "dataset_id"?: "..." }`.
+3. FastAPI `CopilotService` checks the session exists (`404 SESSION_NOT_FOUND`), requires explicit `dataset_id` or falls back to the first session dataset (`422 NO_DATASET_CONTEXT` if none), and rejects datasets outside session context (`403 DATASET_NOT_AUTHORIZED`).
+4. The request bypasses the LLM and calls `AnalyticsService.execute_readonly_sql` -> `validate_readonly_sql` -> `run_readonly_query`.
+5. The API returns `{ session_id, dataset_id, sql, columns, rows, row_count, truncated, duration_ms, assumptions }`. Direct SQL execution is not separately persisted to SQLite.
+6. React renders the result in the SQL runner using the bounded result table and truncation notice.
 
 ---
 

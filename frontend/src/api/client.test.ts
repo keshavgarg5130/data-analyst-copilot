@@ -43,4 +43,33 @@ describe('apiRequest', () => {
       expect((error as ApiClientError).code).toBe('NETWORK_ERROR');
     }
   });
+
+  it('sends FormData bodies without forcing a JSON content type', async () => {
+    const mockFetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ id: 'dataset-1' }), {
+        status: 201,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    const formData = new FormData();
+    formData.append('file', new File(['a,b\n1,2\n'], 'sales.csv', { type: 'text/csv' }));
+
+    await apiRequest('/api/v1/datasets', { method: 'POST', body: formData });
+
+    const call = mockFetch.mock.calls[0];
+    expect(call).toBeDefined();
+    const init = call?.[1];
+    expect(init?.body).toBe(formData);
+    const headers = init?.headers as Record<string, string> | undefined;
+    expect(headers?.['Content-Type']).toBeUndefined();
+    expect(headers?.Accept).toBe('application/json');
+  });
+
+  it('resolves undefined for 204 No Content responses', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 204 }));
+
+    await expect(
+      apiRequest<void>('/api/v1/datasets/dataset-1', { method: 'DELETE' }),
+    ).resolves.toBeUndefined();
+  });
 });

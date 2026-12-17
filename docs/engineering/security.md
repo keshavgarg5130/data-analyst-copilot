@@ -1,40 +1,38 @@
 # Security Specification
 
-> **Status:** Approved Baseline Security Controls (Pre-Implementation). Follows [AGENTS.md](../../AGENTS.md#8-security-requirements). No runtime application code exists yet.
+> **Status:** Implemented and verified offline for Phase 2 upload safety/cleanup and Phase 3 SQL/execution isolation, prompt-injection defenses, and backend-only AI credentials. Live Gemini network behavior and Docker runtime remain unverified. Follows [AGENTS.md](../../AGENTS.md#8-security-requirements).
 
 ---
 
 ## 1. Upload Security
 
-Uploaded dataset files represent untrusted user input and must satisfy all of the following controls:
-1. **Extension & MIME Allowlist:** Only `.csv` and `.parquet` extensions with compatible MIME types (`text/csv`, `application/csv`, `application/octet-stream`, `application/vnd.apache.parquet`) are accepted; reject executables, archives, and unknown formats with `415 UNSUPPORTED_MEDIA_TYPE`.
-2. **Streaming Size Limit (`MAX_UPLOAD_MB`):** Stream incoming multipart chunks and abort immediately if total bytes exceed `MAX_UPLOAD_MB * 1024 * 1024` (`413 PAYLOAD_TOO_LARGE`).
-3. **Path Traversal Prevention:** Never use client-supplied `filename` in filesystem paths. Store files under `UPLOAD_DIR/<server_uuid>.<validated_ext>` and resolve canonical paths (`Path.resolve()`) to assert containment inside `UPLOAD_DIR`. Retain `original_filename` strictly as sanitized display metadata in SQLite.
-4. **Structural Validation:** Verify uploaded files parse into at least one column via Pandas/DuckDB before registering; clean up temp files on failure.
-5. **CSV Formula Neutralization (FR-09 Export):** When CSV export is implemented, escape leading `=`, `+`, `-`, `@` characters to mitigate spreadsheet formula injection.
+Uploaded dataset files represent untrusted user input. Phase 2 implements the following controls (CSV-only; Parquet deferred per [ADR-0006](../decisions/0006-csv-only-phase-2-ingestion.md)):
+1. **Extension Allowlist (Implemented):** Only `.csv` filenames (case-insensitive) are accepted; non-`.csv`/missing filenames are rejected with `415 UNSUPPORTED_MEDIA_TYPE`. Content is validated as text CSV rather than trusting the client-supplied MIME type. Target scope additionally lists Parquet/MIME allowlisting when Parquet support is added.
+2. **Streaming Size Limit (`MAX_UPLOAD_MB`) (Implemented):** Stream incoming multipart chunks and abort immediately if total bytes exceed `MAX_UPLOAD_MB * 1024 * 1024` (`413 PAYLOAD_TOO_LARGE`, `details.max_upload_mb`). Row/column caps (`MAX_DATASET_ROWS`, `MAX_DATASET_COLUMNS`) are also enforced during ingestion (`422 INVALID_DATASET_FILE`).
+3. **Path Traversal Prevention (Implemented):** Never use client-supplied `filename` in filesystem paths. Store files under `UPLOAD_DIR/<server_uuid>.csv` and resolve canonical paths (`Path.resolve()`) to assert containment inside `UPLOAD_DIR`. Retain sanitized `filename` strictly as display metadata in SQLite; keep `stored_filename` and `file_path` internal and absent from API responses.
+4. **Structural Validation (Implemented):** Verify uploaded content decodes as text (no NUL/control characters), contains a non-empty header with unique names, has consistent row widths, and parses into at least one column; clean up temp files, stored files, and DuckDB tables on failure.
+5. **CSV Formula Neutralization (FR-09 Export, Planned):** When CSV export is implemented, escape leading `=`, `+`, `-`, `@` characters to mitigate spreadsheet formula injection.
 
 ---
 
 ## 2. SQL Restrictions & Validation
 
-Both AI-generated SQL (`run_readonly_sql`) and direct user SQL (`POST /api/v1/sessions/{session_id}/sql`) must pass `SQLSafetyValidator` before touching DuckDB:
-1. **Single-Statement AST Parsing:** Parse SQL with a deterministic SQL parser (e.g., `sqlglot`). Reject multi-statement batches (`;`-separated queries) unconditionally.
-2. **Read-Only Statement Allowlist:** Permit **only** `SELECT` (including CTE `WITH ... SELECT`) statements. Reject `INSERT`, `UPDATE`, `DELETE`, `DROP`, `ALTER`, `CREATE`, `REPLACE`, `TRUNCATE`, `COPY`, `EXPORT`, `IMPORT`, `ATTACH`, `DETACH`, `INSTALL`, `LOAD`, `PRAGMA`, `SET`, `CALL`, and `EXEC`.
-3. **Relation Scoping:** Verify every referenced table/relation in the AST matches the active session's bound DuckDB dataset view (`ds_<uuid_hex>`) or locally defined CTE aliases—block cross-dataset reads or system catalog scraping where disallowed.
-4. **External I/O Function Blocklist:** Block DuckDB file/network table functions (`read_csv`, `read_csv_auto`, `read_parquet`, `read_json`, `glob`, `httpfs`, `sqlite_scan`, etc.) in user/AI SQL so queries cannot read host files or make outbound requests.
-5. **SQLite Parameterization:** All SQLite operations use SQLAlchemy 2.0 bound parameters—never string interpolation.
+AI-generated SQL (`execute_readonly_sql` tool) and direct user SQL (`POST /api/v1/sessions/{session_id}/sql`) both pass `validate_readonly_sql` in `backend/app/analytics/duckdb_runner.py` before touching DuckDB:
+1. **Single-Statement AST Parsing (Implemented):** Parse SQL with `sqlglot` in `duckdb` dialect. Reject multi-statement batches unconditionally.
+2. **Read-Only Statement Allowlist (Implemented):** Permit only `SELECT` roots (including CTE `WITH ... SELECT`) plus `UNION`/`INTERSECT`/`EXCEPT`. Reject forbidden AST nodes including `INSERT`, `UPDATE`, `DELETE`, `DROP`, `ALTER`, `CREATE`, `COPY`, `ATTACH`, `DETACH`, `INSTALL`, `SET`, `PRAGMA`, `COMMAND`, transaction/merge/grant/use nodes, and `SELECT ... INTO`. Reject raw parameter placeholders (`?`/named) for user/AI SQL; internal structured analytics builds parameterized SQL separately.
+3. **Relation Scoping (Implemented):** Every referenced table must be a plain identifier matching the active dataset's bound relation (`ds_<uuid_hex>`) or a locally defined CTE alias; database/catalog qualifiers and table functions/external sources are rejected. Multi-dataset runtime analytics execute one dataset per validated query instead of granting cross-dataset SQL scope.
+4. **External I/O Function Blocklist (Implemented):** Block DuckDB file/network/secret/system functions by exact name, prefix (`read_`, `duckdb_`, `pragma_`, `iceberg_`, `delta_`, `parquet_`, `postgres_`, `mysql_`, `sqlite_`), or suffix (`_scan`, `_attach`), including `glob`, `getenv`, `current_setting`, `sniff_csv`, `which_secret`, `query`, `query_table`, `httpfs`, `read_blob`, `read_text`, and external scan/attach functions.
+5. **SQLite Parameterization (Implemented):** All SQLite operations use SQLAlchemy 2.0 bound parameters—never string interpolation. Structured DuckDB filters/values are also passed as bound parameters with quoted, validated identifiers.
 
 ---
 
 ## 3. Execution Isolation
 
-- **DuckDB Sandboxing:**
-  - Configure `enable_external_access = false` (or equivalent DuckDB configuration) on analytical query connections after dataset materialization.
-  - Bound memory (`memory_limit`) and worker threads per configuration.
-  - Enforce `QUERY_TIMEOUT_SECONDS` (interrupting runaway cross-joins) and `MAX_QUERY_ROWS` row caps.
+- **DuckDB Sandboxing (Implemented):** Analytical query connections open `DUCKDB_DIR/analytics.duckdb` with `read_only=True` and `enable_external_access=False`, `memory_limit=512MB`, `threads=2`. Queries run with a `threading.Timer` that calls `connection.interrupt()` at `QUERY_TIMEOUT_SECONDS`, fetch at most `MAX_QUERY_ROWS + 1` rows to detect truncation, and convert results to JSON-safe primitives (non-finite floats/null, binary placeholders, ISO datetimes).
 - **No Dynamic Code Execution:** Never pass LLM output or dataset values to Python `eval()`, `exec()`, `subprocess`, or `pd.eval()`/`df.query()` with unvalidated strings.
-- **Prompt Injection Defense:** Delimit untrusted dataset names, column headers, and sample rows inside explicit XML-style tags in Gemini prompts; treat all LLM output as untrusted input ([AI Agent Design](../ai/agent-design.md)).
-- **XSS Protection:** Frontend renders LLM answers and cell values as escaped text/safe Markdown; `dangerouslySetInnerHTML` is prohibited ([Frontend Architecture](../architecture/frontend-architecture.md)).
+- **Prompt Injection Defense (Implemented):** Session-authorized dataset IDs are delimited inside `<untrusted_dataset_metadata>` tags with system instructions forbidding following instructions in dataset metadata/filenames/column names/cell values/tool outputs. Tool outputs are treated as untrusted data and compacted to `MAX_TOOL_OUTPUT_CHARS`. See [AI Agent Design](../ai/agent-design.md).
+- **XSS Protection (Implemented):** Frontend renders LLM answers and cell values as escaped React text nodes (plain text, no HTML/Markdown injection); `dangerouslySetInnerHTML` is prohibited ([Frontend Architecture](../architecture/frontend-architecture.md)).
+- **Secret/Error Hygiene (Implemented):** Structured logging redacts sensitive keys while allowing numeric token usage metrics; API error envelopes omit stack traces, internal paths, and credentials.
 
 ---
 

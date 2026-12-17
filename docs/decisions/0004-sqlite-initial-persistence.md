@@ -1,6 +1,6 @@
 # 0004: SQLite for Initial Transactional Persistence
 
-- **Status:** Accepted (Target Architecture; Pre-Implementation)
+- **Status:** Accepted (Implemented — Phases 2–3; Alembic migrations still deferred)
 - **Date:** 2026-12-17
 - **Deciders:** Project Owner, Architecture Team
 
@@ -10,7 +10,7 @@ The backend needs durable transactional persistence for dataset metadata, schema
 
 ## Decision
 
-Use **SQLite** accessed exclusively through **SQLAlchemy 2.0** (`Mapped[...]`, typed repositories) for initial transactional metadata persistence (`DATABASE_URL`), configured with `PRAGMA foreign_keys=ON` and WAL mode. Analytical tabular data remains external to SQLite in `UPLOAD_DIR` / DuckDB. See [System Design](../architecture/system-design.md) and [Backend Architecture](../architecture/backend-architecture.md).
+Use **SQLite** accessed exclusively through **SQLAlchemy 2.0** (`Mapped[...]`, typed repositories) for initial transactional metadata persistence (`DATABASE_URL`), configured with `PRAGMA foreign_keys=ON` and WAL mode. Analytical tabular data remains external to SQLite in `UPLOAD_DIR` / DuckDB. Phase 3 persists sessions, chat messages, and bounded embedded artifacts; a separate `query_executions` audit table remains deferred per [ADR-0007](0007-phase-3-copilot-session-sql-guardrails.md). See [System Design](../architecture/system-design.md) and [Backend Architecture](../architecture/backend-architecture.md).
 
 ## Alternatives Considered
 

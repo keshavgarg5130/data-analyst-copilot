@@ -2,7 +2,7 @@
 
 An AI-assisted data analyst platform built with **React + Vite + TypeScript**, **Python + FastAPI**, **Pandas + DuckDB**, **SQLite + SQLAlchemy**, **Google Gemini API**, and **Docker**.
 
-> **Project Status:** Phase 1 Foundation Complete. The runnable FastAPI backend (`/api/v1/health`, SQLite initialization, structured errors/logging) and React + Vite + TypeScript + Tailwind + Recharts frontend are implemented and verified. Dataset ingestion (Phase 2) and Gemini orchestration (Phase 3) are not yet implemented. See [docs/project/feature-status.md](docs/project/feature-status.md).
+> **Project Status:** Phases 1–3 Complete (offline/mocked AI verification). The FastAPI backend and React + Vite + TypeScript + Tailwind + Recharts frontend provide health probes, CSV dataset upload/profiling/management, persistent analysis sessions, a bounded Gemini tool-calling Copilot orchestrator (requires `GEMINI_API_KEY`, otherwise returns `501 AI_PROVIDER_NOT_CONFIGURED`), read-only DuckDB SQL validation/execution with timeout/row caps, direct session SQL re-run, result tables, and Recharts visualizations. Parquet ingestion and dataset sample-row preview UI are deferred; Docker Compose and live Gemini calls remain unverified. See [docs/project/feature-status.md](docs/project/feature-status.md).
 
 ## Start Here
 

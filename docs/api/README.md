@@ -1,6 +1,6 @@
 # API Documentation
 
-> **Status:** Contract specification (pre-implementation). No endpoints are currently implemented. Update this document whenever any endpoint is added, modified, or removed.
+> **Status:** Phase 1, Phase 2, and Phase 3 endpoints are implemented and verified offline (health/readiness, CSV dataset management, dataset analytics helpers, session CRUD/history, Copilot messages, and direct session SQL). Live Gemini execution is unverified without `GEMINI_API_KEY`. Update this document whenever any endpoint is added, modified, or removed.
 
 ## API Conventions
 
@@ -25,15 +25,16 @@ All `4xx` and `5xx` responses must return:
 
 ## Contract Specification
 
-- [API Contracts](api-contracts.md) — Detailed planned request/response schemas, examples, and error codes for all endpoints
+- [API Contracts](api-contracts.md) — Implemented endpoint details, request/response schemas, examples, and error codes
 
-## Planned Endpoint Groups
+## Endpoint Groups
 
 Endpoint details will be documented here as each module is implemented via [.agent/workflows/add-api-endpoint.md](../../.agent/workflows/add-api-endpoint.md):
 
-| Resource Group | Planned / Implemented Prefix | Status |
+| Resource Group | Implemented Prefix | Status |
 | :--- | :--- | :--- |
 | Health & Readiness | `/api/v1/health`, `/health`, `/ready` | Implemented & Verified (Phase 1) |
-| Datasets (upload, list, profile, delete) | `/api/v1/datasets` | Planned (Phase 2) |
-| Analysis Sessions & History | `/api/v1/sessions` | Planned (Phase 3) |
-| Copilot Query & Execution | `/api/v1/sessions/{session_id}/queries` | Planned (Phase 3) |
+| Datasets (upload, list, detail, delete) | `/api/v1/datasets` | Implemented & Verified (Phase 2, CSV-only) |
+| Dataset Analytics Helpers | `/api/v1/datasets/{dataset_id}/(schema|profile|analyze)` | Implemented & Verified (Phase 3) |
+| Analysis Sessions & History | `/api/v1/sessions` | Implemented & Verified offline (Phase 3) |
+| Copilot Messages & Direct SQL | `/api/v1/sessions/{session_id}/(messages|sql)` | Implemented & Verified offline (Phase 3; live Gemini unverified) |

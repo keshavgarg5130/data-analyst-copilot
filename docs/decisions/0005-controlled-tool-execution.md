@@ -1,6 +1,6 @@
 # 0005: Controlled Tool Execution for AI Orchestration
 
-- **Status:** Accepted (Target Architecture; Pre-Implementation)
+- **Status:** Accepted (Implemented in Phase 3; see [ADR-0007](0007-phase-3-copilot-session-sql-guardrails.md) for deferred query-execution audit table)
 - **Date:** 2026-12-17
 - **Deciders:** Project Owner, Architecture Team
 
@@ -22,7 +22,7 @@ Restrict the AI orchestrator to an explicit, static **Tool Registry** ([Tool Reg
 ### Positive
 - Strong defense-in-depth against prompt injection, data exfiltration, and host filesystem tampering.
 - Deterministic, schema-validated tool contracts that are straightforward to unit-test.
-- Full audit trail of every tool call and SQL execution in `query_executions`.
+- Tool call arguments/summaries and results are persisted on assistant messages (bounded). A separate `query_executions` audit table/log for every SQL execution remains deferred per [ADR-0007](0007-phase-3-copilot-session-sql-guardrails.md).
 
 ### Negative / Trade-offs
 - Advanced statistical or ML workflows not expressible in read-only DuckDB SQL (e.g., clustering, custom Python forecasting) are unsupported until dedicated, parameterized analytical tools are explicitly added to the registry.

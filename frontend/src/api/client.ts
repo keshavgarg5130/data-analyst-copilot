@@ -44,6 +44,10 @@ function isErrorEnvelope(value: unknown): value is ApiErrorEnvelope {
   return typeof err.code === 'string' && typeof err.message === 'string';
 }
 
+function isFormDataBody(value: unknown): value is FormData {
+  return typeof FormData !== 'undefined' && value instanceof FormData;
+}
+
 export async function apiRequest<T>(
   path: string,
   options: {
@@ -59,8 +63,12 @@ export async function apiRequest<T>(
 
   let requestBody: BodyInit | undefined;
   if (options.body !== undefined) {
-    headers['Content-Type'] = 'application/json';
-    requestBody = JSON.stringify(options.body);
+    if (isFormDataBody(options.body)) {
+      requestBody = options.body;
+    } else {
+      headers['Content-Type'] = 'application/json';
+      requestBody = JSON.stringify(options.body);
+    }
   }
 
   let response: Response;
@@ -105,6 +113,10 @@ export async function apiRequest<T>(
       message: `Backend returned HTTP ${response.status}.`,
       statusCode: response.status,
     });
+  }
+
+  if (response.status === 204) {
+    return undefined as T;
   }
 
   return (await response.json()) as T;

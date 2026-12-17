@@ -8,7 +8,7 @@
 
 **Data Analyst Copilot** is an AI-assisted data analysis platform that enables users to upload and inspect tabular datasets, explore schemas and summary statistics, ask natural-language analytical questions, execute validated analytical queries, and review generated insights and visualizations.
 
-**Current Repository State:** Pre-implementation bootstrap. Agent infrastructure, architecture standards, documentation hierarchy, and project tracking files are established; application source code (`backend/app/`, `frontend/src/`) has not yet been implemented. See [docs/project/feature-status.md](docs/project/feature-status.md) for live status.
+**Current Repository State:** Phases 1–3 complete and verified offline (AI suite uses `FakeLLMProvider`/mocked SDK; live Gemini calls require `GEMINI_API_KEY`). The FastAPI backend and React + Vite + TypeScript frontend expose health/readiness probes, CSV-only dataset upload/profiling/management, persistent analysis sessions and messages, a bounded Gemini tool-calling Copilot orchestrator, read-only DuckDB analytics/SQL validation with timeout and row limits, direct session SQL execution, result tables, and chart rendering. Parquet ingestion, dataset sample-row preview UI, a separate query-execution audit table, live Gemini verification, and Docker Compose verification remain pending. See [docs/project/feature-status.md](docs/project/feature-status.md) for live status.
 
 ---
 
@@ -21,7 +21,7 @@
 | **Backend API** | Python + FastAPI + Pydantic v2 | HTTP API, request/response validation, orchestration |
 | **Backend Testing** | Pytest | Unit and API/database integration tests |
 | **Analytical Engine** | Pandas + DuckDB | Dataset profiling, ingestion, vectorized transforms, analytical SQL execution |
-| **Metadata Persistence** | SQLite + SQLAlchemy 2.0 | Dataset registry, analysis sessions, query history, saved artifacts |
+| **Metadata Persistence** | SQLite + SQLAlchemy 2.0 | Dataset registry, analysis sessions, chat messages and embedded artifacts (separate query audit table deferred) |
 | **AI Integration** | Google Gemini API | Natural-language-to-SQL/analysis planning, schema-aware reasoning, insight synthesis |
 | **Containerization** | Docker | Reproducible backend/frontend builds and local/prod orchestration |
 
@@ -36,7 +36,7 @@
    - **Data / Repository Layer:** SQLAlchemy persistence for metadata (`SQLite`) and isolated analytical execution (`DuckDB` / `Pandas`).
    - **AI Adapter Layer:** Encapsulated Google Gemini API client, prompt templates, structured output parsing, and retry/timeout policy.
 3. **Dual-Engine Data Isolation:**
-   - **SQLite + SQLAlchemy** owns transactional application state (datasets metadata, sessions, messages, query logs).
+   - **SQLite + SQLAlchemy** owns transactional application state (dataset metadata, sessions, chat messages and embedded tool/table/chart artifacts; separate query logs remain deferred).
    - **DuckDB + Pandas** owns analytical datasets and read/compute queries over uploaded files. Never mix transactional metadata mutations into analytical DuckDB queries.
 4. **AI Output Is Untrusted Input:** Every SQL query, filter, or chart spec returned by Gemini must be parsed, schema-validated, and safety-checked before execution against DuckDB or rendering in the UI.
 5. **Typed Contracts Across Boundaries:** Backend boundaries use Pydantic schemas; frontend boundaries use strict TypeScript interfaces aligned with [docs/api/README.md](docs/api/README.md).
@@ -46,7 +46,7 @@
 
 ## 4. Folder Structure
 
-Files marked `(planned)` define the target structure for upcoming implementation phases and do not yet exist in the repository.
+Files marked `(planned)` define target structure for future phases and do not yet exist in the repository.
 
 ```text
 data-analyst-copilot/
@@ -56,23 +56,23 @@ data-analyst-copilot/
 ├── README.md                   # Project overview & quickstart
 ├── CHANGELOG.md                # Release history
 ├── .env.example                # Documented environment variable template
-├── docker-compose.yml          # (planned) Multi-service local container setup
+├── docker-compose.yml          # Multi-service container manifests (runtime unverified)
 ├── .cursor/
 │   └── rules/                  # Scoped Cursor IDE rules (.mdc)
 ├── .agent/
 │   └── workflows/              # Reusable step-by-step agent workflows
 ├── backend/
 │   ├── AGENTS.md               # Scoped backend instructions
-│   ├── pyproject.toml          # (planned) Python dependencies & tool config
-│   ├── Dockerfile              # (planned) Backend container definition
-│   ├── app/                    # (planned) FastAPI application source
-│   └── tests/                  # (planned) Pytest test suite
+│   ├── pyproject.toml          # Python dependencies & tool config
+│   ├── Dockerfile              # Backend container definition
+│   ├── app/                    # FastAPI application source
+│   └── tests/                  # Pytest test suite
 ├── frontend/
 │   ├── AGENTS.md               # Scoped frontend instructions
-│   ├── package.json            # (planned) Node dependencies & scripts
-│   ├── Dockerfile              # (planned) Frontend container definition
-│   ├── src/                    # (planned) React + TypeScript source
-│   └── tests/                  # (planned) Vitest test suite
+│   ├── package.json            # Node dependencies & scripts
+│   ├── Dockerfile              # Frontend container definition
+│   ├── src/                    # React + TypeScript source
+│   └── tests/                  # Vitest test suite
 └── docs/
     ├── README.md               # Documentation index & navigation
     ├── architecture/           # System architecture & data flow docs
@@ -107,7 +107,7 @@ data-analyst-copilot/
 | TS hooks, utils, vars, functions | `camelCase` | `useDatasetList.ts`, `formatQueryDuration` |
 | Constants & env variables | `UPPER_SNAKE_CASE` | `MAX_UPLOAD_BYTES`, `GEMINI_API_KEY` |
 | SQLite tables & columns | `snake_case`, plural tables | `datasets`, `analysis_sessions`, `created_at` |
-| REST API paths | Lowercase `kebab-case`, plural nouns | `/api/v1/datasets/{dataset_id}/queries` |
+| REST API paths | Lowercase `kebab-case`, plural nouns | `/api/v1/sessions/{session_id}/messages` |
 | ADRs | `NNNN-short-kebab-title.md` | `0001-dual-sqlite-duckdb-storage.md` |
 | Git branches | `<type>/<short-kebab-name>` | `feat/dataset-upload`, `fix/duckdb-timeout` |
 

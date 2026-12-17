@@ -1,12 +1,29 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiClientError } from '../api/client';
+import { datasetsApi } from '../api/datasets';
 import * as healthApi from '../api/health';
+import { sessionsApi } from '../api/sessions';
 import { WorkspacePage } from './WorkspacePage';
 
 describe('WorkspacePage', () => {
+  beforeEach(() => {
+    vi.spyOn(datasetsApi, 'list').mockResolvedValue({
+      items: [],
+      total: 0,
+      limit: 20,
+      offset: 0,
+    });
+    vi.spyOn(sessionsApi, 'list').mockResolvedValue({
+      items: [],
+      total: 0,
+      limit: 50,
+      offset: 0,
+    });
+  });
+
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -31,8 +48,9 @@ describe('WorkspacePage', () => {
 
     expect(screen.getByText(/checking api/i)).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: /primary navigation/i })).toBeInTheDocument();
-    expect(screen.getByText(/no datasets registered yet/i)).toBeInTheDocument();
-    expect(screen.getByText(/ai orchestration ready for phase 3/i)).toBeInTheDocument();
+    expect(await screen.findByText(/no datasets uploaded yet/i)).toBeInTheDocument();
+    expect(await screen.findByText(/no sessions yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/start a new analysis session/i)).toBeInTheDocument();
 
     resolveHealth({
       status: 'ok',

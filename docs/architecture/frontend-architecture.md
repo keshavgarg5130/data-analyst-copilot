@@ -1,10 +1,10 @@
 # Frontend Architecture
 
-> **Status:** Phase 1 Foundation Implemented (`React + Vite + TypeScript + Tailwind CSS + Recharts + Vitest`). Dataset ingestion and Copilot query features remain planned for Phases 2–3. Follows [frontend/AGENTS.md](../../frontend/AGENTS.md).
+> **Status:** Phases 1–3 implemented (`React + Vite + TypeScript + Tailwind CSS + Recharts + Vitest`) including health status, CSV dataset workspace, sessions/Copilot chat, persisted artifacts, chart rendering, result tables, and direct SQL runner. Live Gemini calls and Docker runtime remain unverified. Follows [frontend/AGENTS.md](../../frontend/AGENTS.md).
 
 ---
 
-## 1. Feature-Based Directory Layout (Actual Phase 1 + Planned Extensions)
+## 1. Feature-Based Directory Layout (Actual Phases 1–3)
 
 ```text
 frontend/
@@ -19,21 +19,28 @@ frontend/
 │   ├── App.tsx                  # Top-level app shell rendering WorkspacePage
 │   ├── api/
 │   │   ├── client.ts            # Fetch wrapper, VITE_API_BASE_URL, ApiClientError
-│   │   ├── types.ts             # Shared TypeScript DTOs & AsyncState union
-│   │   └── health.ts            # /api/v1/health endpoint wrapper (implemented)
+│   │   ├── types.ts             # Shared TypeScript DTOs incl. dataset, session, chat, chart/table, SQL types
+│   │   ├── health.ts            # /api/v1/health endpoint wrapper
+│   │   ├── datasets.ts          # /api/v1/datasets endpoint wrappers
+│   │   └── sessions.ts          # /api/v1/sessions CRUD, /messages, /sql wrappers
 │   ├── pages/
-│   │   └── WorkspacePage.tsx    # Primary layout shell + backend health status + feature placeholders
+│   │   └── WorkspacePage.tsx    # Primary layout shell + backend health status + feature workspace
 │   ├── features/
-│   │   ├── layout/              # Sidebar, Header (implemented)
-│   │   ├── datasets/            # DatasetSection placeholder (Phase 2 ingestion planned)
-│   │   └── copilot-chat/        # AnalysisWorkspace placeholder (Phase 3 AI chat planned)
+│   │   ├── layout/              # Sidebar, Header
+│   │   ├── datasets/            # DatasetSection, useDatasets, DatasetProfileView + tests
+│   │   └── copilot-chat/        # useCopilotSessions, AnalysisWorkspace, SessionSidebar, ChatMessageItem,
+│   │                            # ToolActivity, ResultTable, SqlRunner + tests
+│   ├── utils/
+│   │   ├── format.ts            # Number/percentage/bytes/date formatting helpers
+│   │   ├── dataset.ts           # datasetRelationName, shortIdentifier
+│   │   └── errors.ts            # toErrorShape helper
 │   ├── components/
-│   │   ├── ui/                  # Panel, StatusBadge, EmptyState, ErrorBanner (implemented)
-│   │   └── charts/              # ChartCard powered by Recharts (implemented; empty state in Phase 1)
+│   │   ├── ui/                  # Panel, StatusBadge, EmptyState, ErrorBanner
+│   │   └── charts/              # ChartCard powered by Recharts (bar/line/pie/scatter/histogram)
 │   └── hooks/
 │       └── useBackendHealth.ts  # Health polling/refresh hook with AbortController
 └── tests/
-    └── setup.ts                 # Vitest + @testing-library/jest-dom + ResizeObserver polyfill
+    └── setup.ts                 # Vitest + @testing-library/jest-dom + ResizeObserver polyfill (no callbacks)
 ```
 
 ---
@@ -41,7 +48,7 @@ frontend/
 ## 2. Pages, Features & Component Rules
 
 - **Pages (`src/pages/`):** Compose feature modules, read URL params (`datasetId`, `sessionId`), and define high-level layout—pages contain minimal state logic.
-- **Feature Modules (`src/features/<feature>/`):** Encapsulate feature-specific components, custom hooks (e.g., `useDatasets.ts`, `useCopilotQuery.ts`), and co-located `*.test.tsx` tests.
+- **Feature Modules (`src/features/<feature>/`):** Encapsulate feature-specific components, custom hooks (e.g., `useDatasets.ts`, `useCopilotSessions.ts`), and co-located `*.test.tsx` tests.
 - **Presentational Components (`src/components/` & leaf components):** Accept explicit typed props, avoid direct API calls, and handle rendering cleanly for `loading`, `empty`, `error`, and `success` states.
 
 ---
@@ -62,7 +69,7 @@ frontend/
 | State Category | Mechanism | Examples |
 | :--- | :--- | :--- |
 | **Server State** | Feature hooks with explicit refresh/invalidation (or TanStack Query if adopted via ADR) | Dataset list, schema profile, session list, message history |
-| **Navigation / URL State** | React Router params / search params | Active `datasetId` and `sessionId` |
+| **Selection State** | Component props/state (no router dependency currently) | Active `datasetId` and `sessionId` |
 | **Local Ephemeral UI State** | `useState` / `useReducer` inside nearest feature component | Upload progress, prompt input draft, SQL editor toggle, active result tab |
 
 ---
@@ -70,7 +77,7 @@ frontend/
 ## 5. UX Guardrails & Security on the Client
 
 1. **Mandatory 4-State Handling:** Every async view explicitly implements loading indicators, empty guidance, actionable error banners with retry, and truncated-row notices (`truncated: true`).
-2. **XSS Prevention:** Render LLM explanations and dataset cell values using escaped React text nodes or a sanitized Markdown renderer without raw HTML execution (`dangerouslySetInnerHTML` is forbidden).
+2. **XSS Prevention:** Render LLM explanations and dataset cell values using escaped React text nodes (plain text; no Markdown/HTML renderer) without raw HTML execution (`dangerouslySetInnerHTML` is forbidden).
 3. **Zero Client Secrets:** Only public `VITE_*` variables are referenced in `frontend/`; Gemini API calls never originate from the browser.
 
 ---

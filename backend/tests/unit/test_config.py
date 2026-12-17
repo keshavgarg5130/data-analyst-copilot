@@ -48,17 +48,37 @@ def test_json_formatter_redacts_sensitive_extra_fields() -> None:
     record.extra_fields = {
         "gemini_api_key": "super-secret-key",
         "environment": "test",
+        "prompt_tokens": 12,
+        "completion_tokens": 5,
+        "total_tokens": 17,
+        "access_token": "secret-token",
     }
 
     parsed = json.loads(formatter.format(record))
     assert parsed["gemini_api_key"] == "[REDACTED]"
+    assert parsed["access_token"] == "[REDACTED]"
     assert parsed["environment"] == "test"
+    assert parsed["prompt_tokens"] == 12
+    assert parsed["completion_tokens"] == 5
+    assert parsed["total_tokens"] == 17
     assert parsed["message"] == "Testing redaction"
 
 
-def test_create_llm_provider_raises_until_phase_3(test_settings: Settings) -> None:
+def test_create_llm_provider_requires_gemini_api_key(test_settings: Settings) -> None:
     with pytest.raises(ProviderNotConfiguredError) as exc_info:
         create_llm_provider(test_settings)
 
     assert exc_info.value.code == "AI_PROVIDER_NOT_CONFIGURED"
     assert exc_info.value.status_code == 501
+
+
+def test_create_llm_provider_rejects_unsupported_provider(
+    test_settings: Settings,
+) -> None:
+    settings = test_settings.model_copy(
+        update={"llm_provider": "unsupported", "gemini_api_key": "test-key"}
+    )
+    with pytest.raises(ProviderNotConfiguredError) as exc_info:
+        create_llm_provider(settings)
+
+    assert exc_info.value.code == "AI_PROVIDER_NOT_CONFIGURED"

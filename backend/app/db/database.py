@@ -5,7 +5,7 @@ from sqlalchemy import Engine, create_engine, event, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import Settings
-from app.db.models.base import Base
+from app.db.models import Base
 
 
 def _configure_sqlite_pragmas(dbapi_connection: Any, _connection_record: Any) -> None:

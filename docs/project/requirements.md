@@ -24,6 +24,8 @@ Provide analysts and developers with a local-first, containerizable web applicat
 | **FR-08** | Direct SQL Inspection / Re-run | Allow users to inspect generated SQL and execute safe read-only edits directly against the dataset. | P1 |
 | **FR-09** | Export Results | Export bounded query results as CSV/JSON. | P2 |
 
+> **Implementation Note (Phase 2–3):** `FR-01` is implemented for CSV uploads only; Parquet ingestion is deferred ([ADR-0006](../decisions/0006-csv-only-phase-2-ingestion.md)). `FR-02` implements schema inference and summary profiling, bounded sample rows via tool/analytics helpers, while the dataset sample-row preview UI is deferred. `FR-03` is implemented for list, detail, and delete with file/DuckDB/SQLite cleanup. `FR-04`–`FR-08` are implemented in Phase 3 and verified offline with mocked Gemini calls; live Gemini calls require `GEMINI_API_KEY`. `FR-09` export remains planned.
+
 ---
 
 ## 3. Non-Functional Requirements (NFR)

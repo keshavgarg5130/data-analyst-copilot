@@ -2,7 +2,7 @@ import logging
 import uuid
 from collections.abc import AsyncIterator, Awaitable
 from contextlib import asynccontextmanager
-from typing import Callable, Optional
+from typing import Any, Callable, Optional
 
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
@@ -19,6 +19,19 @@ from app.db.database import create_db_engine, create_session_factory, init_db
 from app.schemas.common import ErrorDetail, ErrorEnvelope
 
 logger = logging.getLogger(__name__)
+
+
+def _json_safe(value: Any) -> Any:
+    """Convert validation error context values into JSON-serializable primitives."""
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    if isinstance(value, dict):
+        return {str(key): _json_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(item) for item in value]
+    if isinstance(value, Exception):
+        return str(value)
+    return str(value)
 
 
 def _error_response(
@@ -113,7 +126,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
             code="VALIDATION_ERROR",
             message="Request validation failed.",
             request_id=req_id,
-            details={"errors": exc.errors()},
+            details={"errors": _json_safe(exc.errors())},
         )
 
     @app.exception_handler(StarletteHTTPException)

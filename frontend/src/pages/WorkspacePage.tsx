@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Server, ShieldCheck } from 'lucide-react';
 
-import { ChartCard } from '../components/charts/ChartCard';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
 import { Panel } from '../components/ui/Panel';
 import { StatusBadge } from '../components/ui/StatusBadge';
@@ -86,7 +85,8 @@ export function WorkspacePage() {
                 <StatusBadge tone="accent">Read-Only SQL</StatusBadge>
               </div>
               <p className="mt-3 text-xs text-slate-400">
-                LLM integration remains decoupled behind an abstract provider interface until Phase 3.
+                Copilot tools execute validated read-only DuckDB SQL with timeouts, row caps, and
+                session-scoped dataset access.
               </p>
             </Panel>
           </div>
@@ -96,14 +96,7 @@ export function WorkspacePage() {
           ) : null}
 
           {activeSection === 'workspace' || activeSection === 'sessions' ? (
-            <div className="grid gap-6 xl:grid-cols-2">
-              <AnalysisWorkspace />
-              <ChartCard
-                title="Result Visualization"
-                subtitle="Powered by Recharts"
-                data={[]}
-              />
-            </div>
+            <AnalysisWorkspace />
           ) : null}
         </main>
       </div>

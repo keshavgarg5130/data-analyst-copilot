@@ -16,19 +16,19 @@ const NAV_ITEMS: Array<{
   {
     id: 'workspace',
     label: 'Analysis Workspace',
-    description: 'Overview & readiness',
+    description: 'Overview, datasets & Copilot',
     icon: LayoutDashboard,
   },
   {
     id: 'datasets',
     label: 'Datasets',
-    description: 'Tables & profiles (Phase 2)',
+    description: 'Upload & profile CSV',
     icon: Database,
   },
   {
     id: 'sessions',
     label: 'Copilot Chat',
-    description: 'NL-to-SQL engine (Phase 3)',
+    description: 'Ask questions & run read-only SQL',
     icon: MessageSquareText,
   },
 ];
@@ -78,10 +78,11 @@ export function Sidebar({ activeSection, onSelectSection }: SidebarProps) {
         <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
           <div className="flex items-center gap-2 text-xs font-medium text-slate-300">
             <Activity className="h-3.5 w-3.5 text-indigo-400" />
-            <span>Foundation Mode</span>
+            <span>Analysis Workspace Active</span>
           </div>
           <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
-            Phase 1 scaffold active. Dataset ingestion and Gemini orchestration follow in Phases 2–3.
+            CSV ingestion, profiling, persistent Copilot sessions, and read-only DuckDB SQL are
+            available. Gemini runs only on the FastAPI backend.
           </p>
         </div>
       </div>
