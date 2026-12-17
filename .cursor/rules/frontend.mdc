@@ -1,0 +1,13 @@
+---
+description: Scoped frontend rules for React, Vite, TypeScript, state management, UI states, and Vitest
+globs: frontend/**/*
+alwaysApply: false
+---
+
+# Frontend Adapter (Cursor)
+
+When working under `frontend/`, follow both:
+1. [AGENTS.md](../../AGENTS.md) (root standards, security, API contracts, governance)
+2. [frontend/AGENTS.md](../../frontend/AGENTS.md) (React architecture, strict TypeScript, centralized API client, state management, loading/error/empty UI states, Vitest)
+
+Ensure frontend API types match [docs/api/README.md](../../docs/api/README.md) and never expose secrets or `GEMINI_API_KEY` in `VITE_*` environment variables.

@@ -1,0 +1,19 @@
+---
+description: Core repository rules, onboarding, and documentation governance for Data Analyst Copilot
+globs:
+alwaysApply: true
+---
+
+# Core Repository Adapter (Cursor)
+
+Read and follow the canonical specification in [AGENTS.md](../../AGENTS.md) before making changes.
+
+- **Documentation Index:** [docs/README.md](../../docs/README.md)
+- **Live Project State:** [docs/project/feature-status.md](../../docs/project/feature-status.md) and [docs/project/known-issues.md](../../docs/project/known-issues.md)
+- **Reusable Workflows:** [.agent/workflows/](../../.agent/workflows/implement-feature.md)
+
+Key non-negotiables:
+- Treat the repository—not chat history—as the single source of truth.
+- Verify files exist on disk before referencing or modifying them.
+- Enforce all documentation governance rules in `AGENTS.md` (feature status, ADRs, API docs, `.env.example`, known issues, changelog, README).
+- Never claim untested features or unrun checks are verified.

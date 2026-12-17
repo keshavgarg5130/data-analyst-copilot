@@ -1,0 +1,13 @@
+---
+description: Scoped backend rules for Python, FastAPI, SQLAlchemy, DuckDB, Pandas, Gemini, and Pytest
+globs: backend/**/*
+alwaysApply: false
+---
+
+# Backend Adapter (Cursor)
+
+When working under `backend/`, follow both:
+1. [AGENTS.md](../../AGENTS.md) (root standards, security, SQL guardrails, AI integration, governance)
+2. [backend/AGENTS.md](../../backend/AGENTS.md) (FastAPI architecture, Python typing, Pydantic v2, SQLAlchemy 2.0, service/repository layers, error envelope, migrations, Pytest)
+
+Before modifying or adding API routes, review [.agent/workflows/add-api-endpoint.md](../../.agent/workflows/add-api-endpoint.md) and [docs/api/README.md](../../docs/api/README.md).
