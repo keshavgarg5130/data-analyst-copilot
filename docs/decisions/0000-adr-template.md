@@ -12,6 +12,10 @@ Describe the problem, technical constraints, and forces driving this decision.
 
 State the chosen architecture or design clearly and concisely.
 
+## Alternatives Considered
+
+- **Alternative A:** Brief reason not chosen.
+
 ## Consequences
 
 ### Positive
@@ -20,6 +24,6 @@ State the chosen architecture or design clearly and concisely.
 ### Negative / Trade-offs
 - Trade-off or operational cost 1
 
-## Alternatives Considered
+## Future Reconsideration Conditions
 
-- **Alternative A:** Brief reason not chosen.
+- Condition under which this decision should be revisited or superseded.

@@ -1,6 +1,6 @@
 # Implementation Plan — Data Analyst Copilot
 
-> **Status:** Phase 0 complete (Agent & Documentation Infrastructure). Phases 1–4 are planned and not yet started.
+> **Status:** Phases 0 and 1 complete (Phase 1 Docker Compose manifests created, pending container build verification). Phases 2–4 remain planned and not yet started.
 
 ---
 
@@ -9,11 +9,11 @@
 - Configure agent adapters (`GEMINI.md`, `CLAUDE.md`, `.cursor/rules/`) and reusable `.agent/workflows/`.
 - Create `docs/` hierarchy, project state trackers, `.env.example`, `CHANGELOG.md`, and `README.md`.
 
-## Phase 1: Core Scaffolding & Health Probes (Planned)
-- Initialize `backend/` (`pyproject.toml`, FastAPI app factory, `pydantic-settings`, structured error handler, `/health` & `/ready`, `pytest` setup).
-- Initialize `frontend/` (Vite + React + TypeScript strict config, centralized API client, `vitest` + React Testing Library setup).
-- Add root `docker-compose.yml` and service `Dockerfile`s; verify container builds and `README.md` setup commands.
-- Record initial architecture ADRs (e.g., dual SQLite + DuckDB storage).
+## Phase 1: Core Scaffolding & Health Probes (Implemented; Docker Build Unverified)
+- Initialized `backend/` (`pyproject.toml`, FastAPI app factory, `pydantic-settings`, structured JSON logging, `X-Request-ID`, global error envelope handler, SQLite + SQLAlchemy 2.0 initialization, `/api/v1/health`, `/health`, `/ready`, `LLMProvider` abstraction + factory, and `pytest` unit/integration suite).
+- Initialized `frontend/` (Vite + React + TypeScript strict config, Tailwind CSS v4, Recharts, centralized API client, `WorkspacePage` + `Sidebar` + `Header` + `DatasetSection` + `AnalysisWorkspace` + `ChartCard`, `vitest` + React Testing Library suite).
+- Added `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf`, `docker-compose.yml`, `scripts/dev.sh`, and `scripts/verify.sh` (container build via `docker compose up --build` not yet verified).
+- Foundational ADRs `0001`–`0005` recorded and accepted under `docs/decisions/`.
 
 ## Phase 2: Dataset Ingestion, Profiling & Persistence (Planned)
 - SQLAlchemy 2.0 models (`datasets`) and repository layer over SQLite (plus Alembic initialization if needed).

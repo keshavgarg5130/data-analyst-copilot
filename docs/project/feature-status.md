@@ -16,9 +16,10 @@
 | Area | Feature | Status | Notes / Verification |
 | :--- | :--- | :--- | :--- |
 | **Repo & Governance** | Agent instructions, adapters, docs & workflows | `Verified` | Documentation & link validation completed during Phase 0 bootstrap. |
-| **Platform** | Backend FastAPI scaffold & `/health`, `/ready` | `Not Started` | Planned in Phase 1 ([implementation-plan.md](implementation-plan.md)). |
-| **Platform** | Frontend React + Vite + TS scaffold | `Not Started` | Planned in Phase 1. |
-| **Platform** | Docker & Docker Compose setup | `Not Started` | Planned in Phase 1. |
+| **Platform** | Backend FastAPI scaffold (`/api/v1/health`, `/health`, `/ready`, SQLite init, structured errors & logging) | `Verified` | `backend/.venv/bin/pytest` (11 passed), `ruff` passed, `mypy` (28 files) passed. |
+| **Platform** | Frontend React + Vite + TS + Tailwind + Recharts scaffold & API health status | `Verified` | `npm test` (2 files, 4 tests passed), `npm run typecheck`, `npm run build` passed. |
+| **Platform** | Verification & dev scripts (`scripts/verify.sh`, `scripts/dev.sh`) | `Verified` | `./scripts/verify.sh` executed and passed end-to-end. |
+| **Platform** | Docker & Docker Compose setup (`backend/Dockerfile`, `frontend/Dockerfile`, `docker-compose.yml`) | `Implemented (Unverified)` | Container manifests created; `docker compose up --build` not yet executed. |
 | **Datasets** | Dataset upload & safe storage (FR-01) | `Not Started` | Planned in Phase 2. |
 | **Datasets** | Schema profiling & preview (FR-02) | `Not Started` | Planned in Phase 2. |
 | **Datasets** | Dataset list & deletion (FR-03) | `Not Started` | Planned in Phase 2. |

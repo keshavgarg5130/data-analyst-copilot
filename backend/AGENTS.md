@@ -1,7 +1,7 @@
 # backend/AGENTS.md — Backend Scoped Instructions
 
 > **Scope:** Applies to all files under `backend/`. Extends—and never overrides—the root [AGENTS.md](../AGENTS.md).
-> **Current State:** Pre-implementation. Directories such as `backend/app/` and `backend/tests/` are planned targets and do not exist until backend scaffolding is implemented.
+> **Current State:** Phase 1 foundation implemented (`main.py`, `core/`, `api/routes/health.py`, `db/database.py`, `schemas/`, `services/health_service.py`, `ai/providers/`). Feature modules (`repositories/`, `analytics/`, `ai/agent/`, `ai/tools/`) are planned for Phases 2–3.
 
 ---
 
@@ -12,19 +12,19 @@ Organize `backend/app/` cleanly by responsibility:
 ```text
 backend/
 ├── AGENTS.md
-├── pyproject.toml          # (planned) Dependencies, pytest, ruff, mypy config
-├── Dockerfile              # (planned)
-├── app/                    # (planned)
+├── pyproject.toml          # Dependencies, pytest, ruff, mypy config (requires-python >=3.9; Docker uses 3.11)
+├── Dockerfile
+├── app/
 │   ├── main.py             # FastAPI app factory, lifespan, middleware, exception handlers
-│   ├── core/               # Settings (pydantic-settings), logging, security, constants
-│   ├── api/                # Versioned routers (/api/v1/*) & FastAPI dependencies
+│   ├── core/               # Settings (pydantic-settings), logging, exceptions
+│   ├── api/                # Versioned routers (/api/v1/*), deps, and routes/
+│   ├── db/                 # SQLAlchemy engine/session lifecycle (database.py) & ORM models/
 │   ├── schemas/            # Pydantic v2 request/response DTOs
-│   ├── services/           # Business logic, orchestration, DuckDB/Pandas & Gemini workflows
-│   ├── repositories/       # SQLAlchemy persistence operations
-│   ├── models/             # SQLAlchemy 2.0 ORM models
-│   ├── analytics/          # DuckDB runner, SQL safety validator, Pandas profiler
-│   └── ai/                 # Google Gemini client adapter, prompts, structured output schemas
-└── tests/                  # (planned) Pytest unit & integration tests
+│   ├── services/           # Business logic, orchestration, DuckDB/Pandas & AI workflows
+│   ├── repositories/       # (planned Phase 2+) SQLAlchemy persistence operations
+│   ├── analytics/          # (planned Phase 2+) DuckDB runner, SQL safety validator, Pandas profiler
+│   └── ai/                 # LLM provider abstraction, agent/ orchestrator, tools/ registry
+└── tests/                  # Pytest unit & integration tests
 ```
 
 - **App Factory & Lifespan:** Create the FastAPI instance via a factory (`create_app()`) using an `async` lifespan context manager for startup validation, DB initialization, and clean shutdown.
@@ -35,7 +35,7 @@ backend/
 
 ## 2. Python Typing
 
-- Target Python 3.11+ syntax (`X | Y`, `list[str]`, `dict[str, Any]`).
+- Target Python `>=3.9` compatibility locally (Python `3.11+` in Docker): use `typing.Optional` / `typing.List` / `typing.Dict` or `list[...]` / `dict[...]` cleanly, avoiding `X | Y` union syntax in runtime-evaluated Pydantic/FastAPI signatures while local Python is `3.9`.
 - Every function signature, method, class attribute, and module constant must have explicit type annotations.
 - Avoid `Any` except at explicit external serialization boundaries; prefer `TypedDict`, `Protocol`, or Pydantic models.
 - Configure strict static type checking (`mypy` or `pyright`) when `pyproject.toml` is introduced.

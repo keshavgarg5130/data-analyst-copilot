@@ -1,0 +1,64 @@
+from functools import lru_cache
+from pathlib import Path
+from typing import Optional
+
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Typed application settings loaded from environment variables and optional .env file."""
+
+    model_config = SettingsConfigDict(
+        env_file=(".env", "../.env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+        case_sensitive=False,
+    )
+
+    app_name: str = "Data Analyst Copilot API"
+    app_version: str = "0.1.0"
+    app_env: str = Field(default="development")
+    app_host: str = Field(default="0.0.0.0")
+    app_port: int = Field(default=8000, ge=1, le=65535)
+    log_level: str = Field(default="INFO")
+    cors_origins: str = Field(default="http://localhost:5173")
+
+    database_url: str = Field(default="sqlite:///./data/metadata.db")
+    duckdb_dir: str = Field(default="./data/duckdb")
+    upload_dir: str = Field(default="./data/uploads")
+    max_upload_mb: int = Field(default=50, ge=1, le=1024)
+    query_timeout_seconds: int = Field(default=15, ge=1, le=300)
+    max_query_rows: int = Field(default=1000, ge=1, le=10000)
+
+    gemini_api_key: Optional[str] = Field(default=None)
+    gemini_model: str = Field(default="gemini-2.5-flash")
+    llm_provider: str = Field(default="gemini")
+
+    @field_validator("log_level")
+    @classmethod
+    def normalize_log_level(cls, value: str) -> str:
+        return value.strip().upper()
+
+    @property
+    def cors_origins_list(self) -> list[str]:
+        """Parse comma-separated CORS origins into a clean list."""
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    def ensure_storage_directories(self) -> None:
+        """Create local storage directories required by SQLite, DuckDB, and uploads."""
+        Path(self.duckdb_dir).mkdir(parents=True, exist_ok=True)
+        Path(self.upload_dir).mkdir(parents=True, exist_ok=True)
+        is_file_sqlite = (
+            self.database_url.startswith("sqlite:///")
+            and not self.database_url.endswith(":memory:")
+        )
+        if is_file_sqlite:
+            db_file = self.database_url.replace("sqlite:///", "", 1)
+            Path(db_file).parent.mkdir(parents=True, exist_ok=True)
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    """Return cached runtime settings instance."""
+    return Settings()

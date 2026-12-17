@@ -1,7 +1,7 @@
 # frontend/AGENTS.md — Frontend Scoped Instructions
 
 > **Scope:** Applies to all files under `frontend/`. Extends—and never overrides—the root [AGENTS.md](../AGENTS.md).
-> **Current State:** Pre-implementation. Directories such as `frontend/src/` and `frontend/tests/` are planned targets and do not exist until frontend scaffolding is implemented.
+> **Current State:** Phase 1 foundation implemented (React + Vite + TypeScript + Tailwind CSS + Recharts + Vitest; `/api/v1/health` integration active). Dataset and Copilot workflows remain planned for Phases 2–3.
 
 ---
 
@@ -12,20 +12,23 @@ Organize `frontend/src/` by feature and shared primitives:
 ```text
 frontend/
 ├── AGENTS.md
-├── package.json            # (planned) Scripts, React, Vite, TypeScript, Vitest
-├── tsconfig.json           # (planned) Strict TypeScript configuration
-├── vite.config.ts          # (planned) Vite & Vitest config
-├── Dockerfile              # (planned)
-├── src/                    # (planned)
+├── package.json            # Scripts, React, Vite, TypeScript, Tailwind CSS, Recharts, Vitest
+├── tsconfig.json           # Strict TypeScript configuration
+├── vite.config.ts          # Vite, Tailwind plugin & Vitest config
+├── Dockerfile
+├── nginx.conf
+├── src/
 │   ├── main.tsx            # Application entrypoint
-│   ├── App.tsx             # Top-level routing & providers
+│   ├── index.css           # Tailwind CSS entrypoint
+│   ├── App.tsx             # Top-level app shell
 │   ├── api/                # Typed HTTP client, DTO types, endpoint wrappers
-│   ├── components/         # Reusable, domain-agnostic UI primitives
-│   ├── features/           # Domain modules (datasets, copilot-chat, query-results, charts)
+│   ├── pages/              # Top-level route/workspace pages
+│   ├── components/         # Reusable UI primitives (ui/) and charts/
+│   ├── features/           # Domain modules (layout, datasets, copilot-chat, etc.)
 │   ├── hooks/              # Shared custom hooks
-│   ├── types/              # Shared domain TypeScript types
-│   └── utils/              # Pure formatting & validation helpers
-└── tests/                  # (planned) Shared test setup & integration specs
+│   ├── types/              # (planned) Shared domain TypeScript types
+│   └── utils/              # (planned) Pure formatting & validation helpers
+└── tests/                  # Shared test setup & integration specs
 ```
 
 - Keep presentational components pure and small; move side effects, data fetching, and complex state transitions into custom hooks or feature containers.

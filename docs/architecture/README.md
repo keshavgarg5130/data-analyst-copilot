@@ -33,9 +33,18 @@
 2. **Backend-Mediated AI:** All Google Gemini API requests execute exclusively on the backend. Every generated SQL statement passes validation before DuckDB execution.
 3. **Layered Backend:** Routers -> Services -> Repositories / Analytics / AI Adapter.
 
+## Documents
+
+- [Architecture Overview](overview.md) — Modular monolith, feature boundaries, technology choices, module responsibilities
+- [System Design](system-design.md) — Frontend, backend, dual database, AI orchestration, analytics engine, infrastructure
+- [Data Flow](data-flow.md) — End-to-end NL query flow, CSV/Parquet upload processing, manual SQL execution
+- [Backend Architecture](backend-architecture.md) — FastAPI routes, schemas, services, repositories, DuckDB/Pandas, exceptions
+- [Frontend Architecture](frontend-architecture.md) — Feature-sliced React + TypeScript layout, API client, state management, UI guardrails
+
 ## Related Documents
 
 - [AGENTS.md](../../AGENTS.md) — Canonical architecture principles
 - [docs/decisions/README.md](../decisions/README.md) — Architecture Decision Records (ADRs)
 - [docs/ai/README.md](../ai/README.md) — AI pipeline & guardrails
 - [docs/api/README.md](../api/README.md) — HTTP API boundaries
+- [docs/engineering/README.md](../engineering/README.md) — Security & testing strategy

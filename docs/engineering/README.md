@@ -2,6 +2,11 @@
 
 This directory holds cross-cutting engineering guides (testing strategy, security controls, observability, and release standards) that complement the canonical rules in [AGENTS.md](../../AGENTS.md).
 
+## Engineering Specifications
+
+- [Security Specification](security.md) — Upload security, SQL AST restrictions, DuckDB isolation, auth considerations, secrets management
+- [Testing Strategy](testing-strategy.md) — Backend unit/integration (Pytest), frontend (Vitest), and E2E/container verification strategy
+
 ## Primary Standards
 
 - **Root Conventions & Governance:** [AGENTS.md](../../AGENTS.md)

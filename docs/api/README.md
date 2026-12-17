@@ -23,13 +23,17 @@ All `4xx` and `5xx` responses must return:
 }
 ```
 
+## Contract Specification
+
+- [API Contracts](api-contracts.md) — Detailed planned request/response schemas, examples, and error codes for all endpoints
+
 ## Planned Endpoint Groups
 
 Endpoint details will be documented here as each module is implemented via [.agent/workflows/add-api-endpoint.md](../../.agent/workflows/add-api-endpoint.md):
 
-| Resource Group | Planned Prefix | Status |
+| Resource Group | Planned / Implemented Prefix | Status |
 | :--- | :--- | :--- |
-| Health & Readiness | `/health`, `/ready` | Planned (Phase 1) |
+| Health & Readiness | `/api/v1/health`, `/health`, `/ready` | Implemented & Verified (Phase 1) |
 | Datasets (upload, list, profile, delete) | `/api/v1/datasets` | Planned (Phase 2) |
 | Analysis Sessions & History | `/api/v1/sessions` | Planned (Phase 3) |
 | Copilot Query & Execution | `/api/v1/sessions/{session_id}/queries` | Planned (Phase 3) |

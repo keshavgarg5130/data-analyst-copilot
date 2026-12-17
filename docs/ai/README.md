@@ -12,7 +12,14 @@ This directory documents the **Google Gemini API** integration, prompt contracts
 4. **SQL Validation Before Execution:** Generated DuckDB queries must pass AST/statement validation (read-only `SELECT` / `WITH` only; no DDL, DML, `COPY`, `ATTACH`, `INSTALL`, `LOAD`, or external file access) and execute with bounded row limits and timeouts.
 5. **Deterministic Testing:** Automated test suites mock the Gemini adapter; live API tests are run manually or in gated environments only.
 
-## Planned Documents
+## Documents
 
-- Prompt contract & schema definitions (`prompt-contracts.md` — add when Phase 3 begins)
-- SQL validation & safety rules (`sql-guardrails.md` — add when Phase 2/3 begins)
+- [AI Agent Design](agent-design.md) — Orchestration loop, provider abstraction, context limits, prompt-injection defense, failure handling
+- [Analytical Tool Registry](tool-registry.md) — Registered analytical tools, JSON schemas, permissions, and error cases
+
+## Related Documents
+
+- [Architecture Overview](../architecture/overview.md) | [Data Flow](../architecture/data-flow.md)
+- [Security Specification](../engineering/security.md)
+- [ADR-0003: Gemini Provider Abstraction](../decisions/0003-gemini-provider-abstraction.md)
+- [ADR-0005: Controlled Tool Execution](../decisions/0005-controlled-tool-execution.md)

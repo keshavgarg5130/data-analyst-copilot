@@ -212,19 +212,45 @@ A task or feature is complete only when all applicable items are satisfied:
 
 ---
 
-## 15. How a New Agent Should Onboard
+## 15. Agent Onboarding & Handoff Protocols
 
-**Before making any changes**, every agent must follow this exact sequence:
+### Agent Onboarding Protocol (Mandatory Before Any Changes)
 
-1. Read [AGENTS.md](AGENTS.md) (this file).
-2. Read your tool-specific instruction file ([GEMINI.md](GEMINI.md), [CLAUDE.md](CLAUDE.md), [.cursor/rules/core-governance.mdc](.cursor/rules/core-governance.mdc), and scoped [backend/AGENTS.md](backend/AGENTS.md) / [frontend/AGENTS.md](frontend/AGENTS.md)).
-3. Read [docs/project/agent-handoff.md](docs/project/agent-handoff.md).
-4. Read [docs/project/feature-status.md](docs/project/feature-status.md).
-5. Read the relevant architecture ([docs/architecture/README.md](docs/architecture/README.md)) and API documentation ([docs/api/README.md](docs/api/README.md)).
-6. Inspect the existing implementation on disk (never assume planned files exist).
-7. Identify the next incomplete task from [docs/project/agent-handoff.md](docs/project/agent-handoff.md) and [docs/project/implementation-plan.md](docs/project/implementation-plan.md).
+Every new agent must execute this sequence in order:
+
+1. Read root [AGENTS.md](AGENTS.md) (this file).
+2. Read your tool-specific adapter if available ([GEMINI.md](GEMINI.md), [CLAUDE.md](CLAUDE.md), [.cursor/rules/core-governance.mdc](.cursor/rules/core-governance.mdc)).
+3. Read the relevant scoped `AGENTS.md` ([backend/AGENTS.md](backend/AGENTS.md), [frontend/AGENTS.md](frontend/AGENTS.md)).
+4. Read [docs/README.md](docs/README.md).
+5. Read [docs/project/agent-handoff.md](docs/project/agent-handoff.md).
+6. Read [docs/project/feature-status.md](docs/project/feature-status.md).
+7. Read relevant architecture ([docs/architecture/README.md](docs/architecture/README.md)) and API documentation ([docs/api/README.md](docs/api/README.md)).
+8. Inspect actual source code on disk before making changes (never assume planned files exist).
+9. Verify whether documented features match actual implementation.
+
+**Concise Onboarding Checklist:**
+- [ ] Root `AGENTS.md`, tool adapter, and scoped `AGENTS.md` read
+- [ ] `docs/README.md`, `docs/project/agent-handoff.md`, and `docs/project/feature-status.md` read
+- [ ] Relevant architecture & API docs read
+- [ ] Actual files on disk inspected and verified against docs
+- [ ] Next incomplete task identified from `agent-handoff.md` and `implementation-plan.md`
+
+### Agent Handoff Protocol (Mandatory Before Finishing a Task)
+
+Before completing any session, every agent must:
+
+1. Summarize changed files.
+2. Record implemented features.
+3. Record actual test results observed after the final edit.
+4. Record incomplete work.
+5. Record known issues.
+6. Update relevant documentation (`docs/api/`, ADRs, `.env.example`, `README.md`, `CHANGELOG.md`).
+7. Update [docs/project/feature-status.md](docs/project/feature-status.md).
+8. Update [docs/project/agent-handoff.md](docs/project/agent-handoff.md), preserving relevant historical entries.
+9. Recommend the next development task.
 
 **Non-negotiables:**
 - Do not assume anything from previous conversations.
 - Do not implement features until you understand the current repository state.
-- Check [.agent/workflows/](.agent/workflows/implement-feature.md) for the matching task checklist, and update `docs/project/agent-handoff.md` and `docs/project/feature-status.md` before finishing.
+- Never delete previous important handoff information without preserving relevant history.
+- Check [.agent/workflows/](.agent/workflows/implement-feature.md) for the matching task checklist.

@@ -2,7 +2,7 @@
 
 An AI-assisted data analyst platform built with **React + Vite + TypeScript**, **Python + FastAPI**, **Pandas + DuckDB**, **SQLite + SQLAlchemy**, **Google Gemini API**, and **Docker**.
 
-> **Project Status:** Pre-implementation bootstrap. The repository structure, agent instructions, documentation hierarchy, and project tracking files are in place. Application source code (`backend/app/`, `frontend/src/`) has not been implemented yet. See [docs/project/feature-status.md](docs/project/feature-status.md).
+> **Project Status:** Phase 1 Foundation Complete. The runnable FastAPI backend (`/api/v1/health`, SQLite initialization, structured errors/logging) and React + Vite + TypeScript + Tailwind + Recharts frontend are implemented and verified. Dataset ingestion (Phase 2) and Gemini orchestration (Phase 3) are not yet implemented. See [docs/project/feature-status.md](docs/project/feature-status.md).
 
 ## Start Here
 
@@ -22,4 +22,22 @@ This repository is agent-independent and supports multiple AI coding tools out o
 
 ## Local Setup
 
-> **Note:** Local backend/frontend run commands will be enabled once Phase 1 scaffolding is implemented. See [docs/development/README.md](docs/development/README.md) for environment variable definitions and planned setup conventions, and [.env.example](.env.example) for required configuration keys.
+1. Copy `.env.example` to `.env`:
+   ```bash
+   cp .env.example .env
+   ```
+2. Install backend and frontend dependencies (see [docs/development/README.md](docs/development/README.md) for details):
+   ```bash
+   python3 -m venv backend/.venv
+   backend/.venv/bin/pip install --upgrade pip setuptools wheel
+   backend/.venv/bin/pip install -e "backend[dev]"
+   cd frontend && npm install && cd ..
+   ```
+3. Start both backend (`:8000`) and frontend (`:5173`):
+   ```bash
+   ./scripts/dev.sh
+   ```
+4. Run all verification checks:
+   ```bash
+   ./scripts/verify.sh
+   ```
