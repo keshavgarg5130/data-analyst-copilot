@@ -47,3 +47,18 @@ class SessionDataset(Base):
         String(36), ForeignKey("datasets.id", ondelete="CASCADE"), primary_key=True
     )
     position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class AnalysisMessage(TimestampMixin, Base):
+    """One Copilot conversation turn. Result rows are bounded before storage."""
+
+    __tablename__ = "analysis_messages"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    session_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("analysis_sessions.id", ondelete="CASCADE"), index=True
+    )
+    role: Mapped[str] = mapped_column(String(16), nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    # JSON: dataset_ids, sql, columns, rows, truncated, chart (bounded metadata only).
+    payload_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")

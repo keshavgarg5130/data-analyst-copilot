@@ -2,7 +2,7 @@
 
 This directory documents the **Google Gemini API** integration, prompt contracts, structured output schemas, and execution guardrails for **Data Analyst Copilot**.
 
-> **Status:** Design specification (pre-implementation). See [docs/project/feature-status.md](../project/feature-status.md).
+> **Status:** **Implemented (2026-12-18)** in `backend/app/ai/` and `backend/app/analytics/sql_safety.py` / `sql_runner.py`. See [docs/project/feature-status.md](../project/feature-status.md).
 
 ## Core Guardrails
 

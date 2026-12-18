@@ -133,3 +133,40 @@ class AnalyticsExecutionError(AppError):
 
     def __init__(self, message: str = "Analytical computation failed.") -> None:
         super().__init__(code="QUERY_EXECUTION_ERROR", message=message, status_code=400)
+
+
+class AIRateLimitedError(AppError):
+    """Raised when the LLM provider keeps rate-limiting after bounded retries."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            code="AI_RATE_LIMITED",
+            message="The AI provider is rate limiting requests. Please retry shortly.",
+            status_code=429,
+        )
+
+
+class AIProviderError(AppError):
+    """Raised when the LLM provider fails, times out, or rejects the request."""
+
+    def __init__(self, message: str = "The AI provider request failed.") -> None:
+        super().__init__(code="AI_PROVIDER_ERROR", message=message, status_code=502)
+
+
+class AIInvalidOutputError(AppError):
+    """Raised when the model output cannot be used (e.g., empty or malformed)."""
+
+    def __init__(self, message: str = "The AI provider returned an unusable response.") -> None:
+        super().__init__(code="AI_INVALID_OUTPUT", message=message, status_code=502)
+
+
+class AIStepLimitExceededError(AppError):
+    """Raised when the agent exhausts its tool-calling budget without answering."""
+
+    def __init__(self, steps: int) -> None:
+        super().__init__(
+            code="AI_STEP_LIMIT_EXCEEDED",
+            message="The analysis needed more steps than allowed. Try a more specific question.",
+            status_code=502,
+            details={"max_agent_steps": steps},
+        )

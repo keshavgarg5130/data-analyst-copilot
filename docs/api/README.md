@@ -1,6 +1,6 @@
 # API Documentation
 
-> **Status:** Health, datasets, charts, data quality, sessions, copilot queries (AI provider pending) and system info are implemented. Update this document whenever any endpoint is added, modified, or removed.
+> **Status:** Health, datasets, charts, data quality, sessions, Gemini-backed Copilot queries, conversation history and system info are implemented. Update this document whenever any endpoint is added, modified, or removed.
 
 ## API Conventions
 
@@ -37,7 +37,8 @@ Endpoint details will be documented here as each module is implemented via [.age
 | Datasets (upload, list, profile, delete) | `/api/v1/datasets` | Implemented & Verified (CSV only) |
 | Data quality | `/api/v1/datasets/{id}/quality` | Implemented & Verified |
 | Charts (compute, suggestions) | `/api/v1/datasets/{id}/charts`, `/charts/suggestions` | Implemented & Verified |
-| Analysis sessions (multi-dataset selection) | `/api/v1/sessions`, `/sessions/{id}/datasets` | Implemented & Verified (no message history yet) |
-| Copilot query | `/api/v1/sessions/{session_id}/queries` | Implemented; returns `501 AI_PROVIDER_NOT_CONFIGURED` until Gemini adapter lands |
+| Analysis sessions (multi-dataset selection) | `/api/v1/sessions`, `/sessions/{id}/datasets` | Implemented & Verified |
+| Copilot query (Gemini agent) | `/api/v1/sessions/{session_id}/queries` | Implemented & Verified (fake-model tests); `501` without `GEMINI_API_KEY` |
+| Copilot history | `/api/v1/sessions/{session_id}/messages` (`GET`, `DELETE`) | Implemented & Verified |
 | Direct SQL re-run | `/api/v1/sessions/{session_id}/sql` | Planned (Phase 3) |
 | System info | `/api/v1/system` | Implemented & Verified |

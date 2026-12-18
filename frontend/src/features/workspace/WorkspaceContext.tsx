@@ -11,16 +11,25 @@ import {
 
 import { toErrorShape } from '../../api/client';
 import { listAllDatasets } from '../../api/datasets';
-import { createSession, getSession, updateSessionDatasets } from '../../api/sessions';
+import {
+  clearMessages,
+  createSession,
+  getSession,
+  listMessages,
+  updateSessionDatasets,
+} from '../../api/sessions';
 import type {
   ApiClientErrorShape,
   AsyncState,
+  CellValue,
   ChartRequest,
+  ChartResponse,
   DatasetSummary,
+  ResultColumn,
+  SessionMessage,
 } from '../../api/types';
 import {
   SESSION_KEY,
-  conversationKey,
   pinnedChartsKey,
   readJson,
   removeKey,
@@ -41,6 +50,28 @@ export interface ChatMessage {
   datasetIds: string[];
   createdAt: string;
   errorCode?: string;
+  sql?: string | null;
+  columns?: ResultColumn[] | null;
+  rows?: CellValue[][] | null;
+  truncated?: boolean;
+  chart?: ChartResponse | null;
+  chartSpec?: Record<string, unknown> | null;
+}
+
+export function fromSessionMessage(m: SessionMessage): ChatMessage {
+  return {
+    id: m.id,
+    role: m.role,
+    content: m.content,
+    datasetIds: m.dataset_ids,
+    createdAt: m.created_at,
+    sql: m.sql,
+    columns: m.columns,
+    rows: m.rows,
+    truncated: m.truncated,
+    chart: m.chart,
+    chartSpec: m.chart_spec,
+  };
 }
 
 /** Must match the backend limit on `dataset_ids` (schemas/session.py). */
@@ -76,7 +107,7 @@ export interface WorkspaceContextValue {
   unpinChart: (id: string) => void;
   messages: ChatMessage[];
   appendMessage: (message: Omit<ChatMessage, 'id' | 'createdAt'>) => void;
-  clearConversation: () => void;
+  clearConversation: () => Promise<void>;
   resetWorkspace: () => Promise<void>;
 }
 
@@ -98,19 +129,6 @@ function isPinnedList(value: unknown): value is PinnedChart[] {
         typeof (v as PinnedChart).id === 'string' &&
         typeof (v as PinnedChart).datasetId === 'string' &&
         typeof (v as PinnedChart).spec === 'object',
-    )
-  );
-}
-
-function isMessageList(value: unknown): value is ChatMessage[] {
-  return (
-    Array.isArray(value) &&
-    value.every(
-      (v) =>
-        typeof v === 'object' &&
-        v !== null &&
-        typeof (v as ChatMessage).content === 'string' &&
-        typeof (v as ChatMessage).role === 'string',
     )
   );
 }
@@ -176,7 +194,25 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     syncedKeyRef.current = selectionKey({ selectedIds: ids, activeId: active });
     setSelection({ selectedIds: ids, activeId: active });
     setPinnedCharts(readJson(pinnedChartsKey(id), isPinnedList, []));
-    setMessages(readJson(conversationKey(id), isMessageList, []));
+    setMessages([]);
+    listMessages(id)
+      .then((items) => {
+        if (sessionIdRef.current === id) setMessages(items.map(fromSessionMessage));
+      })
+      .catch((err: unknown) => {
+        if (sessionIdRef.current !== id) return;
+        const e = toErrorShape(err);
+        setMessages([
+          {
+            id: newId(),
+            role: 'error',
+            content: `Conversation history could not be loaded: ${e.message}`,
+            datasetIds: [],
+            createdAt: new Date().toISOString(),
+            errorCode: e.code,
+          },
+        ]);
+      });
   }, [setSelection]);
 
   const startSession = useCallback(async () => {
@@ -364,27 +400,25 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     [sessionId],
   );
 
-  const appendMessage = useCallback(
-    (message: Omit<ChatMessage, 'id' | 'createdAt'>) => {
-      setMessages((prev) => {
-        const next = [...prev, { ...message, id: newId(), createdAt: new Date().toISOString() }];
-        if (sessionId) writeJson(conversationKey(sessionId), next.slice(-100));
-        return next;
-      });
-    },
-    [sessionId],
-  );
+  // Messages are persisted by the backend on successful answers; local appends cover the
+  // optimistic question and error turns, which are intentionally not stored server-side.
+  const appendMessage = useCallback((message: Omit<ChatMessage, 'id' | 'createdAt'>) => {
+    setMessages((prev) => [...prev, { ...message, id: newId(), createdAt: new Date().toISOString() }]);
+  }, []);
 
-  const clearConversation = useCallback(() => {
-    setMessages([]);
-    if (sessionId) removeKey(conversationKey(sessionId));
-  }, [sessionId]);
+  const clearConversation = useCallback(async () => {
+    if (!sessionId) return;
+    try {
+      await clearMessages(sessionId);
+      setMessages([]);
+    } catch (err: unknown) {
+      const e = toErrorShape(err);
+      appendMessage({ role: 'error', content: `Could not clear the conversation: ${e.message}`, datasetIds: [], errorCode: e.code });
+    }
+  }, [sessionId, appendMessage]);
 
   const resetWorkspace = useCallback(async () => {
-    if (sessionId) {
-      removeKey(pinnedChartsKey(sessionId));
-      removeKey(conversationKey(sessionId));
-    }
+    if (sessionId) removeKey(pinnedChartsKey(sessionId));
     try {
       setSessionError(null);
       await startSession();

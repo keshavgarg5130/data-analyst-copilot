@@ -1,15 +1,16 @@
-import { AlertTriangle, Bot, Pin, Send, Star, Trash2, User } from 'lucide-react';
+import { AlertTriangle, Bot, Code2, Pin, Send, Star, Trash2, User } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 
 import { toErrorShape } from '../api/client';
 import { askQuestion } from '../api/sessions';
-import type { ChartRequest, ChartType, QueryResponse } from '../api/types';
+import type { ChartRequest, ChartType } from '../api/types';
 import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Panel } from '../components/ui/Panel';
 import { StatusBadge } from '../components/ui/StatusBadge';
+import { ChartCard } from '../features/charts/ChartCard';
 import { DatasetSelector } from '../features/datasets/DatasetSelector';
 import { useWorkspace, type ChatMessage } from '../features/workspace/WorkspaceContext';
 import { useSystemInfo } from '../hooks/useSystemInfo';
@@ -17,17 +18,30 @@ import { formatCell, formatNumber } from '../utils/format';
 
 const CHART_TYPES: ChartType[] = ['bar', 'line', 'pie', 'scatter', 'histogram'];
 
+const AGGREGATIONS = ['sum', 'avg', 'count', 'min', 'max'] as const;
+const GRAINS = ['day', 'week', 'month', 'quarter', 'year'] as const;
+
 /** Narrow an untrusted AI chart spec before offering to pin it. */
 export function asChartRequest(value: unknown): ChartRequest | null {
   if (typeof value !== 'object' || value === null) return null;
   const v = value as Record<string, unknown>;
   if (typeof v.chart_type !== 'string' || !CHART_TYPES.includes(v.chart_type as ChartType)) return null;
   if (typeof v.x_field !== 'string' || v.x_field.length === 0) return null;
-  return {
+  const spec: ChartRequest = {
     chart_type: v.chart_type as ChartType,
     x_field: v.x_field,
     y_field: typeof v.y_field === 'string' ? v.y_field : null,
   };
+  if (AGGREGATIONS.includes(v.aggregation as (typeof AGGREGATIONS)[number])) {
+    spec.aggregation = v.aggregation as ChartRequest['aggregation'];
+  }
+  if (GRAINS.includes(v.time_grain as (typeof GRAINS)[number])) {
+    spec.time_grain = v.time_grain as ChartRequest['time_grain'];
+  }
+  if (typeof v.limit === 'number' && Number.isInteger(v.limit)) spec.limit = v.limit;
+  if (typeof v.bins === 'number' && Number.isInteger(v.bins)) spec.bins = v.bins;
+  if (typeof v.title === 'string') spec.title = v.title;
+  return spec;
 }
 
 function suggestions(names: string[]): string[] {
@@ -42,33 +56,50 @@ function suggestions(names: string[]): string[] {
   return list;
 }
 
-function ResultTable({ result }: { result: QueryResponse }) {
-  if (!result.columns || !result.rows || result.rows.length === 0) return null;
+function ResultTable({ message }: { message: ChatMessage }) {
+  if (!message.columns || !message.rows) return null;
+  if (message.rows.length === 0) {
+    return <p className="mt-3 text-xs text-slate-500">The query returned no rows.</p>;
+  }
   return (
-    <div className="mt-3 max-h-72 overflow-auto rounded-lg border border-slate-800">
-      <table className="w-full text-left text-xs">
-        <thead className="sticky top-0 bg-slate-900 text-slate-400">
-          <tr>
-            {result.columns.map((c) => (
-              <th key={c.name} scope="col" className="px-3 py-2 font-medium">{c.name}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-800 font-mono text-slate-300">
-          {result.rows.map((row, i) => (
-            <tr key={i}>
-              {row.map((cell, j) => (
-                <td key={j} className="px-3 py-1.5">{formatCell(cell)}</td>
+    <div className="mt-3">
+      <div className="max-h-72 overflow-auto rounded-lg border border-slate-800">
+        <table className="w-full text-left text-xs" aria-label="Query result">
+          <thead className="sticky top-0 bg-slate-900 text-slate-400">
+            <tr>
+              {message.columns.map((c) => (
+                <th key={c.name} scope="col" className="px-3 py-2 font-medium">{c.name}</th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-slate-800 font-mono text-slate-300">
+            {message.rows.map((row, i) => (
+              <tr key={i}>
+                {row.map((cell, j) => (
+                  <td key={j} className="px-3 py-1.5">{formatCell(cell)}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-1 text-xs text-slate-500">
+        {formatNumber(message.rows.length)} row{message.rows.length === 1 ? '' : 's'}
+        {message.truncated ? ' shown (result truncated)' : ''}
+      </p>
     </div>
   );
 }
 
-function MessageBubble({ message, datasetName }: { message: ChatMessage; datasetName: (id: string) => string }) {
+interface MessageBubbleProps {
+  message: ChatMessage;
+  datasetName: (id: string) => string;
+  onPin: (datasetId: string, spec: ChartRequest) => void;
+}
+
+function MessageBubble({ message, datasetName, onPin }: MessageBubbleProps) {
+  const spec = asChartRequest(message.chartSpec);
+  const chartDataset = typeof message.chartSpec?.dataset_id === 'string' ? message.chartSpec.dataset_id : null;
   const isUser = message.role === 'user';
   const Icon = isUser ? User : message.role === 'error' ? AlertTriangle : Bot;
   return (
@@ -85,6 +116,23 @@ function MessageBubble({ message, datasetName }: { message: ChatMessage; dataset
           {message.content}
           {message.errorCode ? <span className="ml-2 font-mono text-xs text-rose-400/80">[{message.errorCode}]</span> : null}
         </p>
+        {message.sql ? (
+          <details className="mt-2 rounded-lg border border-slate-800 bg-slate-950/60">
+            <summary className="flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs text-slate-400 hover:text-slate-200">
+              <Code2 className="h-3.5 w-3.5" /> SQL used
+            </summary>
+            <pre className="overflow-x-auto px-3 pb-2 text-xs text-slate-300"><code>{message.sql}</code></pre>
+          </details>
+        ) : null}
+        <ResultTable message={message} />
+        {message.chart ? (
+          <div className="mt-3">
+            <ChartCard
+              chart={message.chart}
+              onPin={spec && chartDataset ? () => onPin(chartDataset, spec) : undefined}
+            />
+          </div>
+        ) : null}
       </div>
     </li>
   );
@@ -95,7 +143,7 @@ export function CopilotPage() {
   const system = useSystemInfo();
   const [draft, setDraft] = useState('');
   const [pending, setPending] = useState(false);
-  const [lastResult, setLastResult] = useState<QueryResponse | null>(null);
+  const [pinned, setPinned] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -126,13 +174,22 @@ export function CopilotPage() {
         return;
       }
       const result = await askQuestion(ws.sessionId, trimmed, ids);
-      setLastResult(result);
-      ws.appendMessage({ role: 'assistant', content: result.answer || '(empty response)', datasetIds: result.dataset_ids });
+      ws.appendMessage({
+        role: 'assistant',
+        content: result.answer,
+        datasetIds: result.dataset_ids,
+        sql: result.sql,
+        columns: result.columns,
+        rows: result.rows,
+        truncated: result.truncated,
+        chart: result.chart,
+        chartSpec: result.chart_spec,
+      });
     } catch (err: unknown) {
       const e = toErrorShape(err);
       const content =
         e.code === 'AI_PROVIDER_NOT_CONFIGURED'
-          ? 'The AI provider is not configured on the backend yet, so no answer was generated. Your question and the selected dataset context were sent and validated.'
+          ? 'The AI provider is not configured on the backend (set GEMINI_API_KEY), so no answer was generated.'
           : e.message;
       ws.appendMessage({ role: 'error', content, datasetIds: ids, errorCode: e.code });
     } finally {
@@ -145,7 +202,10 @@ export function CopilotPage() {
     void ask(draft);
   };
 
-  const pinnable = lastResult ? asChartRequest(lastResult.chart_spec) : null;
+  const pin = (datasetId: string, spec: ChartRequest) => {
+    ws.pinChart(datasetId, spec);
+    setPinned(spec.title ?? 'Chart');
+  };
 
   return (
     <div className="space-y-6">
@@ -155,7 +215,7 @@ export function CopilotPage() {
         actions={
           <>
             <DatasetSelector />
-            <Button variant="ghost" icon={<Trash2 className="h-4 w-4" />} onClick={ws.clearConversation} disabled={ws.messages.length === 0}>
+            <Button variant="ghost" icon={<Trash2 className="h-4 w-4" />} onClick={() => void ws.clearConversation()} disabled={ws.messages.length === 0 || pending}>
               Clear chat
             </Button>
           </>
@@ -167,7 +227,7 @@ export function CopilotPage() {
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
           <p>
             The AI provider ({system.state.status === 'success' ? system.state.data.llm_provider : 'gemini'}) is not configured on the backend.
-            Questions are validated against your selected datasets, but answers will return a “not configured” error until it is enabled.
+            Set <code className="font-mono">GEMINI_API_KEY</code> in the backend environment to enable answers.
           </p>
         </div>
       ) : null}
@@ -189,7 +249,7 @@ export function CopilotPage() {
             ) : (
               <ul className="space-y-5">
                 {ws.messages.map((m) => (
-                  <MessageBubble key={m.id} message={m} datasetName={datasetName} />
+                  <MessageBubble key={m.id} message={m} datasetName={datasetName} onPin={pin} />
                 ))}
                 {pending ? (
                   <li className="flex items-center gap-3 text-sm text-slate-400" role="status">
@@ -201,11 +261,11 @@ export function CopilotPage() {
                 ) : null}
               </ul>
             )}
-            {lastResult ? <ResultTable result={lastResult} /> : null}
-            {pinnable && ws.activeId ? (
-              <Button className="mt-3" size="sm" icon={<Pin className="h-3.5 w-3.5" />} onClick={() => ws.activeId && ws.pinChart(ws.activeId, pinnable)}>
-                Pin chart to Charts & Analytics
-              </Button>
+            {pinned ? (
+              <p role="status" className="mt-3 flex items-center gap-1.5 text-xs text-emerald-300">
+                <Pin className="h-3.5 w-3.5" /> Pinned to{' '}
+                <Link to="/charts" className="underline">Charts & Analytics</Link>
+              </p>
             ) : null}
             <div ref={endRef} />
           </div>

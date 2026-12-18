@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.api.deps import get_session_service
 from app.schemas.session import (
@@ -9,6 +9,7 @@ from app.schemas.session import (
     SessionCreate,
     SessionDatasetsUpdate,
     SessionListResponse,
+    SessionMessagesResponse,
     SessionResponse,
 )
 from app.services.session_service import SessionService
@@ -49,3 +50,16 @@ def update_session_datasets(
 def ask_question(session_id: str, payload: QueryRequest, service: SessionSvc) -> QueryResponse:
     """Ask a question using every dataset selected in the session (or an allowed subset)."""
     return service.ask(session_id, payload)
+
+
+@router.get("/{session_id}/messages", response_model=SessionMessagesResponse)
+def list_session_messages(session_id: str, service: SessionSvc) -> SessionMessagesResponse:
+    """Saved Copilot conversation for the session (oldest first, most recent 200)."""
+    return service.messages(session_id)
+
+
+@router.delete("/{session_id}/messages", status_code=status.HTTP_204_NO_CONTENT)
+def clear_session_messages(session_id: str, service: SessionSvc) -> Response:
+    """Delete the session's saved Copilot conversation (datasets and selection are kept)."""
+    service.clear_messages(session_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

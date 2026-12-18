@@ -9,7 +9,7 @@ import { ApiClientError } from '../src/api/client';
 import * as sessionsApi from '../src/api/sessions';
 import type { AnalysisSession } from '../src/api/types';
 import { MAX_SELECTED_DATASETS, WorkspaceProvider } from '../src/features/workspace/WorkspaceContext';
-import { makeDataset, mockWorkspaceApis } from './fixtures';
+import { makeDataset, makeQueryResponse, mockWorkspaceApis } from './fixtures';
 import { renderApp } from './renderApp';
 
 const DATASETS = [makeDataset('d1', 'sales'), makeDataset('d2', 'marketing'), makeDataset('d3', 'customers')];
@@ -38,9 +38,9 @@ describe('review regressions', () => {
       inFlight -= 1;
       return { id: 's1', title: 't', created_at: '', updated_at: '', ...payload } as AnalysisSession;
     });
-    const ask = vi.spyOn(sessionsApi, 'askQuestion').mockResolvedValue({
-      answer: 'ok', model: 'm', dataset_ids: ['d1', 'd2', 'd3'], active_dataset_id: 'd1', sql: null, columns: null, rows: null, chart_spec: null,
-    });
+    const ask = vi.spyOn(sessionsApi, 'askQuestion').mockResolvedValue(
+      makeQueryResponse({ dataset_ids: ['d1', 'd2', 'd3'], active_dataset_id: 'd1' }),
+    );
     renderApp('/datasets');
     const table = await screen.findByRole('table', { name: /workspace datasets/i });
 

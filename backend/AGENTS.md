@@ -1,7 +1,7 @@
 # backend/AGENTS.md — Backend Scoped Instructions
 
 > **Scope:** Applies to all files under `backend/`. Extends—and never overrides—the root [AGENTS.md](../AGENTS.md).
-> **Current State:** Health, datasets, quality, charts, sessions, queries and system routes implemented (`repositories/`, `analytics/` engine/charts/quality, `services/` dataset/chart/session). `ai/agent/`, `ai/tools/` and the Gemini adapter are still planned; the provider factory raises `501 AI_PROVIDER_NOT_CONFIGURED`.
+> **Current State:** Health, datasets, quality, charts, sessions, queries and system routes implemented (`repositories/`, `analytics/` engine/charts/quality, `services/` dataset/chart/session). `ai/providers/gemini.py`, `ai/tools/registry.py` and `ai/agent/orchestrator.py` implement the Copilot; tests must use fake providers (`get_provider_factory` override), never live Gemini.
 
 ---
 

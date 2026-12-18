@@ -1,6 +1,6 @@
 # Security Specification
 
-> **Status:** Approved Baseline Security Controls (Pre-Implementation). Follows [AGENTS.md](../../AGENTS.md#8-security-requirements). No runtime application code exists yet.
+> **Status:** Baseline controls implemented for uploads, dataset scoping and AI-generated SQL (`analytics/sql_safety.py`: parser-level single-SELECT check, relation allowlist, no table functions, denied functions; `analytics/sql_runner.py`: in-memory copy of selected datasets, `enable_external_access=false`, `lock_configuration=true`, row cap, interrupt timeout). Follows [AGENTS.md](../../AGENTS.md#8-security-requirements).
 
 ---
 

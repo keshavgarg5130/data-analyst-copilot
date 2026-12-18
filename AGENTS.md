@@ -8,7 +8,7 @@
 
 **Data Analyst Copilot** is an AI-assisted data analysis platform that enables users to upload and inspect tabular datasets, explore schemas and summary statistics, ask natural-language analytical questions, execute validated analytical queries, and review generated insights and visualizations.
 
-**Current Repository State:** Datasets, profiling, data quality, computed charts and multi-dataset sessions are implemented behind a six-page React workspace; the Gemini adapter and NL-to-SQL orchestration are not yet implemented. See [docs/project/feature-status.md](docs/project/feature-status.md) for live status.
+**Current Repository State:** Datasets, profiling, data quality, computed charts and multi-dataset sessions are implemented behind a six-page React workspace; the Gemini Copilot (bounded tool-calling agent with sandboxed read-only SQL) is implemented. See [docs/project/feature-status.md](docs/project/feature-status.md) for live status.
 
 ---
 

@@ -2,14 +2,14 @@
 
 An AI-assisted data analyst platform built with **React + Vite + TypeScript**, **Python + FastAPI**, **Pandas + DuckDB**, **SQLite + SQLAlchemy**, **Google Gemini API**, and **Docker**.
 
-> **Project Status:** Dataset ingestion, profiling, data quality, computed charts and multi-dataset analysis sessions are implemented and verified, behind a six-page React workspace. The Gemini adapter is **not** implemented yet, so Copilot questions return `501 AI_PROVIDER_NOT_CONFIGURED`. See [docs/project/feature-status.md](docs/project/feature-status.md).
+> **Project Status:** Dataset ingestion, profiling, data quality, computed charts, multi-dataset analysis sessions and a Gemini-powered Copilot (tool-calling agent with read-only SQL across selected datasets) are implemented behind a six-page React workspace. Set `GEMINI_API_KEY` in `.env` to enable Copilot answers. See [docs/project/feature-status.md](docs/project/feature-status.md).
 
 ## Using the Workspace
 
 | Page | Route | What it does |
 | :--- | :--- | :--- |
 | Overview | `/` | Dataset/row/column totals, recent uploads and sessions, quick links |
-| AI Copilot | `/copilot` | Ask questions with all selected datasets as context (needs AI provider) |
+| AI Copilot | `/copilot` | Ask questions across all selected datasets; answers show the SQL, result table and optional chart (needs `GEMINI_API_KEY`) |
 | Datasets | `/datasets` | Upload several CSVs at once (picker or drag-and-drop), select/activate/delete datasets, view column profiles and sample rows |
 | Charts & Analytics | `/charts` | Charts computed from your data: suggestions per selected dataset, chart builder, pinned charts, expand and CSV export |
 | Data Quality | `/quality` | Missing values, duplicates, unique counts, outliers per dataset |

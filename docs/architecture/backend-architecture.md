@@ -1,6 +1,6 @@
 # Backend Architecture
 
-> **Status:** Phase 1 Foundation Implemented (`main.py`, `core/`, `api/routes/health.py`, `db/database.py`, `services/health_service.py`, `ai/providers/`). Feature modules for datasets, analytics, and Gemini orchestration remain planned for Phases 2–3. Follows [backend/AGENTS.md](../../backend/AGENTS.md).
+> **Status:** Implemented: health, datasets, quality, charts, sessions, Copilot (Gemini provider, tool registry, bounded orchestrator, read-only SQL sandbox) and system routes. See [AI Agent Design](../ai/agent-design.md).
 
 ---
 

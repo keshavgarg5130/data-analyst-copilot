@@ -1,6 +1,6 @@
 # Analytical Tool Registry
 
-> **Status:** Approved Target Design (Pre-Implementation). Follows [ADR-0005](../decisions/0005-controlled-tool-execution.md). No tool code is implemented yet.
+> **Status:** **Implemented (2026-12-18)** in `backend/app/ai/tools/registry.py`. As built, tools are multi-dataset: each takes a `dataset_id` that must be selected in the session, `run_readonly_sql` may reference any selected dataset's table, and a fifth tool `create_chart` (dataset_id, chart_type, x_field, y_field, aggregation, time_grain, title) produces a chart computed by the chart service. Follows [ADR-0005](../decisions/0005-controlled-tool-execution.md).
 
 ---
 

@@ -38,7 +38,7 @@ export function SettingsPage() {
             <Row label="Chat messages">{ws.messages.length}</Row>
           </dl>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Button onClick={ws.clearConversation} disabled={ws.messages.length === 0}>Clear conversation</Button>
+            <Button onClick={() => void ws.clearConversation()} disabled={ws.messages.length === 0}>Clear conversation</Button>
             <Button icon={<RotateCcw className="h-4 w-4" />} onClick={() => setConfirmReset(true)}>Start new workspace session</Button>
           </div>
         </Panel>

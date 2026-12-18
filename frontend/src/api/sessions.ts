@@ -1,5 +1,5 @@
 import { apiRequest } from './client';
-import type { AnalysisSession, Paginated, QueryResponse } from './types';
+import type { AnalysisSession, Paginated, QueryResponse, SessionMessage } from './types';
 
 export interface DatasetSelectionPayload {
   dataset_ids: string[];
@@ -38,5 +38,19 @@ export function askQuestion(
     method: 'POST',
     body: { question, dataset_ids: datasetIds },
     signal,
+  });
+}
+
+export async function listMessages(sessionId: string, signal?: AbortSignal): Promise<SessionMessage[]> {
+  const res = await apiRequest<{ items: SessionMessage[] }>(
+    `/api/v1/sessions/${encodeURIComponent(sessionId)}/messages`,
+    { signal },
+  );
+  return res.items;
+}
+
+export function clearMessages(sessionId: string): Promise<void> {
+  return apiRequest<void>(`/api/v1/sessions/${encodeURIComponent(sessionId)}/messages`, {
+    method: 'DELETE',
   });
 }

@@ -148,15 +148,39 @@ export interface AnalysisSession {
   updated_at: string;
 }
 
+export interface ResultColumn {
+  name: string;
+  dtype: string;
+}
+
 export interface QueryResponse {
+  message_id: string;
   answer: string;
   model: string;
   dataset_ids: string[];
   active_dataset_id: string | null;
+  steps: number;
   sql: string | null;
-  columns: Array<{ name: string; dtype?: string }> | null;
+  columns: ResultColumn[] | null;
   rows: CellValue[][] | null;
+  row_count: number | null;
+  truncated: boolean;
+  chart: ChartResponse | null;
   chart_spec: Record<string, unknown> | null;
+}
+
+export interface SessionMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  dataset_ids: string[];
+  sql: string | null;
+  columns: ResultColumn[] | null;
+  rows: CellValue[][] | null;
+  truncated: boolean;
+  chart: ChartResponse | null;
+  chart_spec: Record<string, unknown> | null;
+  created_at: string;
 }
 
 export interface SystemInfo {

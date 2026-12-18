@@ -1,10 +1,10 @@
 from collections.abc import Iterator
-from typing import Any, Optional
+from typing import Optional
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app.ai.providers.base import LLMMessage, LLMResponse
+from app.ai.providers.base import LLMMessage, LLMResponse, LLMToolSpec
 from app.api.deps import get_provider_factory
 from app.core.config import Settings
 from app.main import create_app
@@ -19,7 +19,7 @@ class RecordingProvider:
     def generate(
         self,
         messages: list[LLMMessage],
-        tools: Optional[list[dict[str, Any]]] = None,
+        tools: Optional[list[LLMToolSpec]] = None,
         timeout_seconds: int = 30,
     ) -> LLMResponse:
         self.messages = messages
@@ -110,7 +110,8 @@ def test_query_passes_all_selected_datasets_to_provider(
     context = fake_provider.messages[1].content
     assert a in context and b in context
     assert '"revenue"' in context and '"spend"' in context
-    assert context.startswith("<datasets>")
+    assert "<untrusted_dataset_metadata>" in context
+    assert f'"table": "ds_{a.replace("-", "")}"' in context
     assert fake_provider.messages[-1].content == "Compare them"
 
 

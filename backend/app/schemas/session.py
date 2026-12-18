@@ -3,6 +3,8 @@ from typing import Any, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.schemas.chart import ChartResponse
+
 
 def _dedupe(ids: list[str]) -> list[str]:
     seen: list[str] = []
@@ -63,13 +65,43 @@ class QueryRequest(BaseModel):
         return stripped
 
 
+class ResultColumn(BaseModel):
+    name: str
+    dtype: str
+
+
 class QueryResponse(BaseModel):
+    """Grounded Copilot answer plus the SQL, result table and chart it produced."""
+
+    message_id: str
     answer: str
     model: str
     dataset_ids: list[str]
     active_dataset_id: Optional[str]
-    # Reserved for the tool-calling orchestrator (FR-06/07); null until implemented.
+    steps: int
     sql: Optional[str] = None
-    columns: Optional[list[dict[str, Any]]] = None
+    columns: Optional[list[ResultColumn]] = None
     rows: Optional[list[list[Any]]] = None
+    row_count: Optional[int] = None
+    truncated: bool = False
+    chart: Optional[ChartResponse] = None
+    # Pinnable spec for the chart: {"dataset_id": ..., **ChartRequest}.
     chart_spec: Optional[dict[str, Any]] = None
+
+
+class SessionMessage(BaseModel):
+    id: str
+    role: str
+    content: str
+    dataset_ids: list[str] = []
+    sql: Optional[str] = None
+    columns: Optional[list[ResultColumn]] = None
+    rows: Optional[list[list[Any]]] = None
+    truncated: bool = False
+    chart: Optional[ChartResponse] = None
+    chart_spec: Optional[dict[str, Any]] = None
+    created_at: datetime
+
+
+class SessionMessagesResponse(BaseModel):
+    items: list[SessionMessage]

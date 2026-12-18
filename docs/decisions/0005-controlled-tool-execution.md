@@ -1,6 +1,6 @@
 # 0005: Controlled Tool Execution for AI Orchestration
 
-- **Status:** Accepted (Target Architecture; Pre-Implementation)
+- **Status:** Accepted (Implemented 2026-12-18; tools scoped to the session's selected datasets, see [Tool Registry](../ai/tool-registry.md))
 - **Date:** 2026-12-17
 - **Deciders:** Project Owner, Architecture Team
 

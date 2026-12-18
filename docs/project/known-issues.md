@@ -4,8 +4,10 @@
 
 ## Active Issues
 
-- **AI answers unavailable:** `POST /api/v1/sessions/{id}/queries` validates the multi-dataset context but returns `501 AI_PROVIDER_NOT_CONFIGURED` because the Gemini adapter (FR-05) is not implemented. The Copilot page shows this explicitly. Natural-language chart generation therefore does not work yet; charts come from backend suggestions and the chart builder.
-- **Chat history and pinned charts are browser-local:** stored in `localStorage` per session; there is no server-side message history yet.
+- **Gemini integration not yet verified live:** behavior is covered by tests with a fake SDK client and a scripted model; a real Gemini round trip has not been recorded. Without a real `GEMINI_API_KEY` the Copilot returns `501 AI_PROVIDER_NOT_CONFIGURED`.
+- **Data sent to Google:** when the Copilot is used, dataset names, column names/types, row counts, up to `MAX_PREVIEW_ROWS` query/sample rows per tool call and the conversation are sent to the Gemini API.
+- **Copilot requests are synchronous:** a question can take several model turns (up to `MAX_AGENT_STEPS` × `LLM_TIMEOUT_SECONDS`, plus retries); there is no streaming or cancel yet.
+- **Pinned charts are browser-local** (`localStorage` per session); conversation history is stored server-side. Failed turns are not saved.
 - **No authentication:** session-level dataset authorization means “selected in this session”. Datasets are visible to anyone who can reach the API (local single-user model). See [ADR-0006](../decisions/0006-frontend-routing-and-workspace-state.md).
 - **CSV only:** Parquet uploads are not supported yet.
 - **UI not visually verified in a browser by automated checks:** behavior is covered by Vitest/RTL tests; no screenshot or E2E browser tests exist.

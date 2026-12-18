@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Gemini-powered Copilot: `GeminiProvider` (`google-genai`, manual function calling, timeouts, retries on 429/5xx), bounded orchestrator (`MAX_AGENT_STEPS`, `MAX_TOOL_CALLS`), tool registry (`get_dataset_schema`, `profile_column`, `sample_rows`, `run_readonly_sql`, `create_chart`) scoped to the session's selected datasets, cross-dataset SQL joins.
+- Read-only SQL safety: parser-level single-SELECT validation, table allowlist, table-function and denied-function blocking; sandboxed DuckDB with external access disabled and config locked; row cap and timeout.
+- Server-side conversation history (`analysis_messages`; `GET`/`DELETE /api/v1/sessions/{id}/messages`); follow-up questions include recent turns and prior SQL.
+- Copilot UI shows SQL, result tables and inline charts that can be pinned to Charts & Analytics.
+- New settings: `LLM_TIMEOUT_SECONDS`, `LLM_MAX_RETRIES`, `LLM_RETRY_BACKOFF_SECONDS`, `MAX_AGENT_STEPS`, `MAX_TOOL_CALLS`, `MAX_TOOL_OUTPUT_CHARS`, `MAX_CONTEXT_MESSAGES`, `MAX_PREVIEW_ROWS`.
 - Dataset ingestion (FR-01–03): CSV upload with type/size/empty validation, DuckDB → Parquet storage, column profiling, list/detail/sample rows, deletion.
 - Data-quality report (`GET /datasets/{id}/quality`): missing values, duplicate rows, unique counts, constant/empty columns, 1.5×IQR outliers.
 - Charts: `POST /datasets/{id}/charts` (bar, line, pie, scatter, histogram; sum/avg/count/min/max/ratio; time grains) and data-driven `GET /datasets/{id}/charts/suggestions` (monthly trends, totals by category/channel, distributions, spend vs revenue, monthly ROAS).

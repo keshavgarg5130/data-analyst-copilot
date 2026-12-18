@@ -1,6 +1,6 @@
 # 0003: Gemini Provider Abstraction
 
-- **Status:** Accepted (Target Architecture; Pre-Implementation)
+- **Status:** Accepted (Implemented 2026-12-18)
 - **Date:** 2026-12-17
 - **Deciders:** Project Owner, Architecture Team
 

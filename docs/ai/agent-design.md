@@ -1,6 +1,6 @@
 # AI Agent Design
 
-> **Status:** Approved Target Design (Pre-Implementation). Follows [AGENTS.md](../../AGENTS.md#11-ai-integration-principles) and [ADR-0003](../decisions/0003-gemini-provider-abstraction.md) / [ADR-0005](../decisions/0005-controlled-tool-execution.md).
+> **Status:** **Implemented (2026-12-18)** in `backend/app/ai/` and `backend/app/analytics/sql_safety.py` / `sql_runner.py`. Differences from the original design are listed in §6. Follows [AGENTS.md](../../AGENTS.md#11-ai-integration-principles), [ADR-0003](../decisions/0003-gemini-provider-abstraction.md) and [ADR-0005](../decisions/0005-controlled-tool-execution.md).
 
 ---
 
@@ -81,6 +81,16 @@ Located in `backend/app/ai/providers/`:
 | **Max Iterations Exceeded** | Stop loop cleanly and return explicit incomplete-analysis error without executing unverified queries. | `502 AI_STEP_LIMIT_EXCEEDED` |
 
 ---
+
+## 6. Implementation Notes (as built)
+
+- **Modules:** `ai/providers/gemini.py` (`GeminiProvider`, `google-genai`, manual function calling with automatic calling disabled), `ai/providers/factory.py` (Gemini only when a non-placeholder `GEMINI_API_KEY` is set, else `501`), `ai/tools/registry.py`, `ai/agent/orchestrator.py`, `ai/agent/prompts.py` (`PROMPT_VERSION = "copilot-v1"`).
+- **Multi-dataset scope:** the context lists every dataset selected in the session; tools take a `dataset_id` (rejected unless selected) and `run_readonly_sql` may join any of the session's tables (`ds_<uuid_hex>`).
+- **Gemini thought signatures:** the provider's native model content is replayed verbatim on later turns (`provider_payload`) so multi-turn tool use keeps provider metadata.
+- **Budgets:** `MAX_AGENT_STEPS` model turns (the final turn is sent **without tools** to force an answer), `MAX_TOOL_CALLS` tool executions, `MAX_TOOL_OUTPUT_CHARS` per tool result, `MAX_PREVIEW_ROWS` rows shown to the model, `MAX_CONTEXT_MESSAGES` history messages (prior SQL appended to assistant turns).
+- **Errors:** tool failures (validation, unsafe SQL, DuckDB errors, timeouts) are returned to the model as `{"error": ...}` so it can self-correct within the budget, instead of a dedicated SQL-retry counter. API errors: `501 AI_PROVIDER_NOT_CONFIGURED`, `429 AI_RATE_LIMITED`, `502 AI_PROVIDER_ERROR`, `502 AI_INVALID_OUTPUT`, `502 AI_STEP_LIMIT_EXCEEDED`.
+- **Persistence:** successful turns are stored in `analysis_messages` (result rows capped at 200). Failed turns are not stored.
+- **Not yet implemented:** `query_executions` audit table, structured (schema-constrained) final answers, token budgets.
 
 ## Related Documents
 

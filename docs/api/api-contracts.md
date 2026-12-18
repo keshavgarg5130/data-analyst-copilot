@@ -1,6 +1,6 @@
 # API Contracts
 
-> **Status:** Health, Datasets (§3), Charts & Quality (§3), Sessions (§4), Copilot queries (§5, AI provider pending) and System (§6) are **implemented**. `POST /sessions/{id}/sql` and full NL-to-SQL query results remain **planned**. Follows [AGENTS.md](../../AGENTS.md#9-api-design-principles) and [docs/api/README.md](README.md).
+> **Status:** Health, Datasets (§3), Charts & Quality (§3), Sessions (§4), Copilot queries and history (§5, Gemini) and System (§6) are **implemented**. `POST /sessions/{id}/sql` and `DELETE /sessions/{id}` remain **planned**. Follows [AGENTS.md](../../AGENTS.md#9-api-design-principles) and [docs/api/README.md](README.md).
 
 ---
 
@@ -208,26 +208,39 @@ Not implemented yet.
 
 ## 5. Query & Copilot Endpoints (`/api/v1/sessions/{session_id}`)
 
-### `POST /api/v1/sessions/{session_id}/queries` — Implemented (AI provider pending)
-Ask a natural-language question using **every dataset selected in the session** as context.
+### `POST /api/v1/sessions/{session_id}/queries` — Implemented
+Ask a natural-language question using **every dataset selected in the session** as context. The Gemini agent may call allowlisted tools (schema, column profile, sample rows, read-only SQL across the selected tables, chart creation) for up to `MAX_AGENT_STEPS` turns; see [AI Agent Design](../ai/agent-design.md).
 - **Request (`extra` keys forbidden):**
   ```json
   { "question": "Compare revenue across both files", "dataset_ids": ["<id-a>", "<id-b>"] }
   ```
   `question`: 1–2000 non-blank characters. `dataset_ids` (optional) narrows the context and **must be a subset of the session's selection**; omitted means all selected datasets.
-- **Behavior:** the service resolves the authorized datasets, builds a bounded schema context for each (ID, table alias, name, active flag, row count, ≤ 200 column names/types) inside `<datasets>` delimiters marked as untrusted data, then calls the configured `LLMProvider`.
 - **Response `200 OK`:**
   ```json
   {
-    "answer": "...",
+    "message_id": "…",
+    "answer": "Search has the best ROAS (3.13), ahead of Social (2.0).",
     "model": "gemini-2.5-flash",
     "dataset_ids": ["<id-a>", "<id-b>"],
     "active_dataset_id": "<id-a>",
-    "sql": null, "columns": null, "rows": null, "chart_spec": null
+    "steps": 3,
+    "sql": "SELECT o.channel, SUM(o.revenue) / MAX(s.spend) AS roas FROM ds_… o JOIN ds_… s USING (channel) GROUP BY 1",
+    "columns": [{ "name": "channel", "dtype": "VARCHAR" }, { "name": "roas", "dtype": "DOUBLE" }],
+    "rows": [["Search", 3.125], ["Social", 2.0]],
+    "row_count": 2,
+    "truncated": false,
+    "chart": { "...": "ChartResponse (see §3) or null" },
+    "chart_spec": { "dataset_id": "<id-a>", "chart_type": "bar", "x_field": "channel", "y_field": "revenue", "aggregation": "sum", "...": "ChartRequest fields" }
   }
   ```
-  `sql`, `columns`, `rows` and `chart_spec` are reserved for the tool-calling orchestrator (FR-06/07) and are always `null` today.
-- **Errors:** `404 SESSION_NOT_FOUND`, `403 DATASET_NOT_IN_SESSION`, `422 NO_DATASETS_SELECTED`, `422 VALIDATION_ERROR`, **`501 AI_PROVIDER_NOT_CONFIGURED`** (current behavior until the Gemini adapter is implemented). Planned: `429 AI_RATE_LIMITED`, `502 AI_PROVIDER_ERROR` / `AI_INVALID_OUTPUT`, `504 QUERY_TIMEOUT`.
+  `sql`/`columns`/`rows` come from the **last successful** `run_readonly_sql` call (rows ≤ `MAX_QUERY_ROWS`); all are `null` if the agent ran no SQL. `chart`/`chart_spec` are `null` unless the agent created a chart. The question and answer are saved to the session's history.
+- **Errors:** `404 SESSION_NOT_FOUND`, `403 DATASET_NOT_IN_SESSION`, `422 NO_DATASETS_SELECTED`, `422 VALIDATION_ERROR`, `501 AI_PROVIDER_NOT_CONFIGURED` (no/placeholder `GEMINI_API_KEY`), `429 AI_RATE_LIMITED`, `502 AI_PROVIDER_ERROR`, `502 AI_INVALID_OUTPUT`, `502 AI_STEP_LIMIT_EXCEEDED`. Unsafe or failing SQL is reported back to the model (not to the client) so it can correct itself.
+
+### `GET /api/v1/sessions/{session_id}/messages` — Implemented
+Saved conversation, oldest first (most recent 200). Each item: `id`, `role` (`user` | `assistant`), `content`, `dataset_ids`, `sql`, `columns`, `rows` (≤ 200 stored), `truncated`, `chart`, `chart_spec`, `created_at`. `404 SESSION_NOT_FOUND`.
+
+### `DELETE /api/v1/sessions/{session_id}/messages` — Implemented
+Clears the saved conversation (selection is kept). `204`; `404 SESSION_NOT_FOUND`.
 
 ### `POST /api/v1/sessions/{session_id}/sql` — Planned
 Execute a user-supplied or edited read-only SQL query directly against the session's dataset (bypasses LLM, enforces `SQLSafetyValidator`).

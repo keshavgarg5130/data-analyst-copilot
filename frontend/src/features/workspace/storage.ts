@@ -2,7 +2,6 @@
 
 export const SESSION_KEY = 'dac.sessionId';
 export const pinnedChartsKey = (sessionId: string) => `dac.pinnedCharts.${sessionId}`;
-export const conversationKey = (sessionId: string) => `dac.conversation.${sessionId}`;
 
 export function readJson<T>(key: string, isValid: (value: unknown) => value is T, fallback: T): T {
   try {

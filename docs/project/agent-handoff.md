@@ -3,7 +3,7 @@
 > **Canonical Handoff Record:** This file must always reflect the **actual current repository state**—never an outdated conversation summary. Every AI coding agent must read this file before making changes and update it (preserving relevant history) before finishing any state-changing task.
 
 **Last Updated:** 2026-12-18
-**Current Repository State:** Phase 2 (datasets) complete plus multi-dataset sessions, charts, data quality and a six-page UI. Gemini adapter (Phase 3) not started. Merged into `main`.
+**Current Repository State:** Phase 2 and the multi-dataset workspace are on `main`. Phase 3 Gemini Copilot (provider, tool registry, orchestrator, read-only SQL sandbox, conversation history) is implemented on branch `feat/gemini-copilot`; live Gemini verification pending.
 
 ---
 
@@ -22,7 +22,7 @@ See [docs/project/requirements.md](requirements.md).
   - `analytics/`: `engine.py` (DuckDB ingest CSV→Parquet, profiling, sample rows, `quote_ident`), `charts.py` (category/time/histogram/scatter aggregation), `quality.py` (duplicates, IQR outliers, findings).
   - `services/`: `dataset_service.py`, `chart_service.py` (spec validation + suggestion planner), `session_service.py` (selection validation, context resolution/authorization, prompt context block, provider call).
   - `repositories/`: `dataset_repo.py`, `session_repo.py`. `db/models/dataset.py`: `datasets`, `analysis_sessions`, `session_datasets` (FK cascade; active dataset `SET NULL`).
-  - `ai/providers/factory.py` still raises `501 AI_PROVIDER_NOT_CONFIGURED`; `api/deps.get_provider_factory` is overridable in tests.
+  - `ai/providers/gemini.py` (`GeminiProvider`), `factory.py` (Gemini when a real `GEMINI_API_KEY` is set, else `501`), `ai/tools/registry.py` (5 tools scoped to selected datasets), `ai/agent/orchestrator.py` + `prompts.py`, `analytics/sql_safety.py` + `sql_runner.py`, `repositories/message_repo.py` (`analysis_messages`). `api/deps.get_provider_factory` is overridden with fakes in tests.
 - **Frontend (`frontend/src/`):** `App.tsx` routes under `features/layout/AppShell.tsx`; `features/workspace/WorkspaceContext.tsx` (datasets, selection synced to session, pinned charts, chat); `features/datasets/` (UploadPanel, useMultiUpload, DatasetSelector, DatasetTable, DatasetProfile); `features/charts/` (ChartRenderer, ChartCard, ChartBuilder); `pages/` (Overview, Copilot, Datasets, Charts, Quality, Settings, NotFound).
 - **ADRs:** 0001–0005 plus [ADR-0006](../decisions/0006-frontend-routing-and-workspace-state.md) (routing + session-held selection).
 
@@ -30,7 +30,7 @@ See [docs/project/requirements.md](requirements.md).
 
 ## 3. Current Development Phase
 
-- Phase 2 complete; multi-dataset workspace and analytics UI complete. **Next:** Phase 3 — Gemini adapter and tool-calling orchestrator.
+- Phase 3 Copilot implemented on `feat/gemini-copilot`. **Next:** live verification with a real key, review, merge.
 
 ---
 
@@ -51,9 +51,10 @@ See [docs/project/requirements.md](requirements.md).
 | Item | Command | Observed Result |
 | :--- | :--- | :--- |
 | Full verification | `./scripts/verify.sh` | Exited `0` (`All verification checks passed.`) |
-| Backend tests | `cd backend && ./.venv/bin/pytest` | `44 passed` (11 existing + 33 new: datasets, quality, charts, sessions/authorization, system, review regressions) |
-| Backend lint/types | `ruff check app tests`, `mypy app` | `All checks passed!`, `Success: no issues found in 44 source files` |
-| Frontend tests | `cd frontend && npm test` | `8` files, `42` tests passed |
+| Backend tests | `cd backend && ./.venv/bin/pytest` | `81 passed` (adds SQL safety, Gemini adapter with fake SDK client, agent loop with scripted model, history) |
+| Backend lint/types | `ruff check app tests`, `mypy app` | `All checks passed!`, `Success: no issues found in 51 source files` |
+| Frontend tests | `cd frontend && npm test` | `8` files, `44` tests passed |
+| Live Gemini round trip | — | **Not yet run** (needs user approval to send dataset metadata to Google) |
 | Frontend typecheck/build | `npm run typecheck && npm run build` | Passed |
 | Live API smoke test | uvicorn on a temp DB, curl with two generated CSVs (500-row sales, 33-row marketing) | Uploads `201`; CORS preflight for `PUT` `200`; suggestions returned line/bar/pie/histogram (sales) and line/bar/pie/histogram/scatter/ROAS line (marketing); quality flagged 16 IQR outliers; query `501 AI_PROVIDER_NOT_CONFIGURED`; dataset outside session `403` |
 | Browser rendering | — | **Not verified** (no browser available in the environment); covered only by Vitest/RTL in jsdom |
@@ -70,8 +71,7 @@ See [docs/project/requirements.md](requirements.md).
 
 ## 7. Incomplete Features
 
-- **Phase 3:** Gemini adapter (FR-05), read-only SQL validator/runner (FR-06), query results/chart specs from the orchestrator (FR-07), SQL re-run (FR-08), server-side message history (FR-04).
-- Natural-language chart generation from the Copilot (UI is ready to pin a validated `chart_spec` once the backend returns one).
+- Live Gemini verification; streaming/cancel for long Copilot requests; `query_executions` audit table; SQL re-run endpoint (FR-08).
 - Parquet upload; `DELETE /sessions/{id}`; query result export (FR-09).
 - Docker Compose verification; real-browser/E2E tests.
 
@@ -120,7 +120,7 @@ cd frontend && npm test && npm run typecheck && npm run build
 
 ## 13. Recommended Next Task
 
-**Phase 3 — Gemini adapter:** implement `GeminiProvider` behind `LLMProvider`, return it from `create_llm_provider` when `GEMINI_API_KEY` is set, then add the read-only SQL tool over the session's selected datasets (views named `ds_<uuid-hex>`, as already used in the prompt context) and return `sql`/`columns`/`rows`/`chart_spec` (chart specs should match `ChartRequest` so the UI can pin them).
+Run a live Copilot question with a real `GEMINI_API_KEY` against the sample datasets, record the result here, then review and merge `feat/gemini-copilot`. After that: SQL re-run endpoint (FR-08) and query export (FR-09).
 
 ---
 
@@ -149,6 +149,7 @@ Before ending a session, every agent must:
 
 ## Handoff History
 
+- **2026-12-18 (Gemini Copilot, branch `feat/gemini-copilot`):** Implemented `GeminiProvider` (google-genai 1.75, manual function calling, retries, error mapping), tool registry (schema, profile, sample, read-only SQL across selected datasets, create_chart), bounded orchestrator (final step without tools), SQL safety validator + sandbox, `analysis_messages` history with GET/DELETE endpoints, Copilot UI with SQL/table/chart/pin. `./scripts/verify.sh` passed (backend 81, frontend 44). Live Gemini not yet verified.
 - **2026-12-18 (Multi-dataset workspace):** Added dataset ingestion/profiling/deletion, data-quality report, computed charts and suggestions, multi-dataset analysis sessions with session-level authorization, `/system`; rebuilt the frontend as a six-page routed workspace with multi-file upload, shared dataset selection, Charts & Analytics dashboard, Data Quality and Settings. ADR-0006. Removed mypy `python_version` pin. Code review: 8 findings fixed (selection save ordering, 50-dataset cap, TIME columns, time-series truncation, line ordering, StrictMode double session, CSV MIME types, orphaned files). `./scripts/verify.sh` passed (backend 44 tests, frontend 42 tests). AI answers still `501` pending Gemini adapter.
 - **2026-12-17 (Phase 1 Foundation):** Implemented FastAPI backend (`main.py`, `core/`, `api/routes/health.py`, `db/database.py`, `schemas/`, `services/health_service.py`, `ai/providers/{base,factory}.py`, 11 Pytest tests), React+Vite+TS+Tailwind+Recharts frontend (`WorkspacePage`, `Header`, `Sidebar`, `DatasetSection`, `AnalysisWorkspace`, `ChartCard`, `useBackendHealth`, `apiRequest`, 4 Vitest tests), Dockerfiles, `docker-compose.yml`, `scripts/dev.sh`, and `scripts/verify.sh`. Verified `./scripts/verify.sh` and live `/api/v1/health` connectivity (`200 OK` + CORS); Docker Compose build remains unverified.
 - **2026-12-17 (Phase 0 Bootstrap):** Created root/scoped `AGENTS.md`, multi-agent adapters (`GEMINI.md`, `CLAUDE.md`, `.cursor/rules/`), `.agent/workflows/`, `docs/` architecture/AI/API/engineering/ADR specifications (`0001`–`0005`), project state trackers, `.env.example`, `.gitignore`, `README.md`, and `CHANGELOG.md`. Verified `45` `.md`/`.mdc` files and `315` internal links. Local Git initialized on `main` (`3c84503` + subsequent updates); push to `origin` awaiting user GitHub credentials.

@@ -31,6 +31,14 @@
 | `LLM_PROVIDER` | Backend | Configured LLM provider identifier (`gemini`) |
 | `GEMINI_API_KEY` | Backend | Google Gemini API secret key (never exposed to frontend) |
 | `GEMINI_MODEL` | Backend | Default Gemini model identifier |
+| `LLM_TIMEOUT_SECONDS` | Backend | Per-request Gemini timeout (default `30`) |
+| `LLM_MAX_RETRIES` | Backend | Retries for Gemini `429`/`5xx`/timeouts (default `2`) |
+| `LLM_RETRY_BACKOFF_SECONDS` | Backend | Base exponential backoff between retries (default `1.0`) |
+| `MAX_AGENT_STEPS` | Backend | Max model turns per question; the last turn gets no tools (default `5`) |
+| `MAX_TOOL_CALLS` | Backend | Max tool executions per question (default `12`) |
+| `MAX_TOOL_OUTPUT_CHARS` | Backend | Truncation limit for each tool result sent to the model (default `8000`) |
+| `MAX_CONTEXT_MESSAGES` | Backend | Prior conversation messages sent with each question (default `10`) |
+| `MAX_PREVIEW_ROWS` | Backend | Result/sample rows the model sees per tool call (default `20`) |
 | `VITE_API_BASE_URL` | Frontend | Base URL used by Vite client to reach FastAPI |
 
 ## Local Setup & Commands

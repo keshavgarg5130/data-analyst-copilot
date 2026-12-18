@@ -34,6 +34,20 @@ class Settings(BaseSettings):
     gemini_api_key: Optional[str] = Field(default=None)
     gemini_model: str = Field(default="gemini-2.5-flash")
     llm_provider: str = Field(default="gemini")
+    llm_timeout_seconds: int = Field(default=30, ge=1, le=300)
+    llm_max_retries: int = Field(default=2, ge=0, le=5)
+    llm_retry_backoff_seconds: float = Field(default=1.0, ge=0, le=30)
+    max_agent_steps: int = Field(default=5, ge=1, le=20)
+    max_tool_calls: int = Field(default=12, ge=1, le=50)
+    max_tool_output_chars: int = Field(default=8000, ge=500, le=100000)
+    max_context_messages: int = Field(default=10, ge=0, le=50)
+    max_preview_rows: int = Field(default=20, ge=1, le=100)
+
+    @property
+    def gemini_key_configured(self) -> bool:
+        """True when a real (non-placeholder) Gemini API key is present."""
+        key = (self.gemini_api_key or "").strip()
+        return bool(key) and not key.startswith("your-")
 
     @field_validator("log_level")
     @classmethod

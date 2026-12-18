@@ -4,7 +4,7 @@ import * as datasetsApi from '../src/api/datasets';
 import * as healthApi from '../src/api/health';
 import * as sessionsApi from '../src/api/sessions';
 import * as systemApi from '../src/api/system';
-import type { AnalysisSession, ChartResponse, DatasetSummary, SystemInfo } from '../src/api/types';
+import type { AnalysisSession, ChartResponse, DatasetSummary, QueryResponse, SessionMessage, SystemInfo } from '../src/api/types';
 
 export function makeDataset(id: string, name: string, rows = 100, cols = 5): DatasetSummary {
   return {
@@ -58,10 +58,30 @@ export function makeChart(type: ChartResponse['chart_type'], overrides: Partial<
   };
 }
 
+export function makeQueryResponse(overrides: Partial<QueryResponse> = {}): QueryResponse {
+  return {
+    message_id: 'm1',
+    answer: 'ok',
+    model: 'gemini-test',
+    dataset_ids: [],
+    active_dataset_id: null,
+    steps: 1,
+    sql: null,
+    columns: null,
+    rows: null,
+    row_count: null,
+    truncated: false,
+    chart: null,
+    chart_spec: null,
+    ...overrides,
+  };
+}
+
 /** Stub every API used by the workspace shell; returns spies for assertions. */
 export function mockWorkspaceApis(options: {
   datasets?: DatasetSummary[];
   session?: Partial<AnalysisSession>;
+  messages?: SessionMessage[];
 } = {}) {
   const datasets = options.datasets ?? [];
   const session: AnalysisSession = {
@@ -92,6 +112,8 @@ export function mockWorkspaceApis(options: {
     updateSelection: vi
       .spyOn(sessionsApi, 'updateSessionDatasets')
       .mockImplementation(async (_id, payload) => ({ ...session, ...payload })),
+    listMessages: vi.spyOn(sessionsApi, 'listMessages').mockResolvedValue(options.messages ?? []),
+    clearMessages: vi.spyOn(sessionsApi, 'clearMessages').mockResolvedValue(undefined),
     suggestions: vi
       .spyOn(datasetsApi, 'getChartSuggestions')
       .mockImplementation(async (id) => ({ dataset_id: id, dataset_name: id, charts: [] })),

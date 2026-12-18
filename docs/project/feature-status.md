@@ -2,7 +2,7 @@
 
 > **Governance Rule:** Every major feature must update this file before completion per [AGENTS.md](../../AGENTS.md#12-documentation-maintenance-rules-governance). Never mark a feature as `Verified` unless automated tests have been run and observed passing.
 
-**Last Updated:** 2026-12-18
+**Last Updated:** 2026-12-18 (Gemini Copilot)
 
 ## Status Legend
 
@@ -28,11 +28,11 @@
 | **Data Quality** | Missing values, duplicates, unique counts, constant/empty columns, 1.5×IQR outliers | `Verified` | `test_quality_report_counts_missing_duplicates_and_outliers`, `frontend/tests/quality.test.tsx`. |
 | **Charts** | Computed charts (bar/line/pie/scatter/histogram, ratio e.g. ROAS) + suggestions | `Verified` | `backend/tests/integration/test_charts.py` (values checked against fixture math), `frontend/tests/charts.test.tsx`. |
 | **Charts** | Charts & Analytics page (suggestions per selected dataset, builder, pin, expand, CSV export) | `Verified` | Pinned chart specs persist per session in `localStorage`; data always recomputed by the backend. |
-| **Copilot & AI** | Persistent analysis sessions (FR-04) | `In Progress` | Sessions persist selected/active datasets. Message history is **not** persisted server-side (browser-local only). |
+| **Copilot & AI** | Persistent analysis sessions (FR-04) | `Verified` | Sessions persist selected/active datasets and conversation history (`analysis_messages`; `GET`/`DELETE /sessions/{id}/messages`). |
 | **Copilot & AI** | Multi-dataset query context & session authorization | `Verified` | `test_query_passes_all_selected_datasets_to_provider`, `test_query_subset_and_unauthorized_dataset` (fake provider); `frontend/tests/copilot.test.tsx`. |
-| **Copilot & AI** | Gemini NL-to-SQL adapter (FR-05) | `Not Started` | Provider factory returns `501 AI_PROVIDER_NOT_CONFIGURED`; UI shows this explicitly. |
-| **Copilot & AI** | Read-only DuckDB SQL validator & runner (FR-06) | `Not Started` | Planned in Phase 3. |
-| **Copilot & AI** | Results table & chart rendering (FR-07) | `In Progress` | Copilot renders `columns`/`rows` and offers to pin a validated `chart_spec` when returned; backend never returns them yet. |
+| **Copilot & AI** | Gemini NL-to-SQL adapter (FR-05) | `Implemented (Unverified)` | `GeminiProvider` + bounded tool-calling orchestrator. Automated tests use a fake SDK client / scripted model (`test_gemini_provider.py`, `test_copilot_agent.py`). **Live Gemini call not yet verified.** |
+| **Copilot & AI** | Read-only DuckDB SQL validator & runner (FR-06) | `Verified` | `test_sql_safety.py` (DDL/DML/COPY/ATTACH/PRAGMA/multi-statement/table functions/getenv/unknown or qualified tables rejected); sandbox disables external access and locks config; timeout via interrupt. |
+| **Copilot & AI** | Results table & chart rendering (FR-07) | `Verified` | Copilot shows answer, collapsible SQL, result table and inline chart with pin-to-dashboard (`frontend/tests/copilot.test.tsx`). |
 | **Copilot & AI** | Direct SQL editing & re-run (FR-08) | `Not Started` | Planned in Phase 3. |
 | **Export** | Query result CSV/JSON export (FR-09) | `In Progress` | Chart data CSV export implemented (client-side, formula-injection safe); query result export pending. |
 | **UI** | Six-page routed workspace (Overview, AI Copilot, Datasets, Charts & Analytics, Data Quality, Settings) | `Verified` | `frontend/tests/navigation.test.tsx` (every route deep-linked, active nav, navigation keeps selection, 404). Not visually verified in a real browser. |
