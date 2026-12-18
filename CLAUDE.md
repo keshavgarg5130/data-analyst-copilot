@@ -25,3 +25,4 @@ Do not assume anything from previous conversations. Do not implement features un
 - Verify actual repository contents on disk rather than assuming planned modules exist.
 - Complete required updates to `docs/project/feature-status.md`, `docs/api/`, `docs/decisions/`, `.env.example`, `CHANGELOG.md`, and `README.md` per [AGENTS.md](AGENTS.md#12-documentation-maintenance-rules-governance).
 - Only report test results observed directly after your final edit.
+hi
