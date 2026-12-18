@@ -115,6 +115,16 @@ export function CopilotPage() {
     setDraft('');
     setPending(true);
     try {
+      // The server authorizes against its stored selection, so make sure it is current.
+      if (!(await ws.whenSelectionSynced())) {
+        ws.appendMessage({
+          role: 'error',
+          content: 'Your dataset selection could not be saved, so the question was not sent. Please try again.',
+          datasetIds: ids,
+          errorCode: 'SELECTION_NOT_SAVED',
+        });
+        return;
+      }
       const result = await askQuestion(ws.sessionId, trimmed, ids);
       setLastResult(result);
       ws.appendMessage({ role: 'assistant', content: result.answer || '(empty response)', datasetIds: result.dataset_ids });

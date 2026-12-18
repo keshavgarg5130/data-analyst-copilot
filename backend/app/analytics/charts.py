@@ -33,7 +33,7 @@ def aggregate_expr(
     return f"{agg.upper()}({y})"
 
 
-def _points(rows: list[tuple[Any, ...]]) -> list[dict[str, Any]]:
+def _points(rows: Any) -> list[dict[str, Any]]:
     return [{"x": to_json_value(r[0]), "y": to_json_value(r[1])} for r in rows]
 
 
@@ -42,12 +42,18 @@ def by_category(
     x_field: str,
     agg_sql: str,
     limit: int,
+    order_by_x: bool = False,
 ) -> tuple[list[dict[str, Any]], bool]:
-    """Aggregate a metric per category, largest first, capped at ``limit`` groups."""
+    """Aggregate a metric per category, capped at ``limit`` groups.
+
+    Default order is largest value first (bar/pie). ``order_by_x`` keeps groups in x order
+    (line charts over non-temporal x such as an integer year).
+    """
     x = quote_ident(x_field)
+    order = f"{x}" if order_by_x else "y DESC NULLS LAST"
     rows = con.execute(
-        f"SELECT CAST({x} AS VARCHAR) AS x, {agg_sql} AS y FROM {VIEW_NAME} "
-        f"WHERE {x} IS NOT NULL GROUP BY 1 ORDER BY y DESC NULLS LAST LIMIT ?",
+        f"SELECT CAST({x} AS VARCHAR) AS x, {agg_sql} AS y, {x} AS raw_x FROM {VIEW_NAME} "
+        f"WHERE {x} IS NOT NULL GROUP BY {x} ORDER BY {order} LIMIT ?",
         [limit + 1],
     ).fetchall()
     return _points(rows[:limit]), len(rows) > limit
@@ -60,17 +66,16 @@ def by_time(
     grain: TimeGrain,
     limit: int,
 ) -> tuple[list[dict[str, Any]], bool]:
-    """Aggregate a metric per truncated time bucket in chronological order."""
+    """Aggregate a metric per time bucket; keeps the most recent ``limit`` buckets, oldest first."""
     x = quote_ident(x_field)
-    fmt = _GRAIN_FORMAT[grain]
+    fmt = _GRAIN_FORMAT[grain]  # KeyError guards against any unvalidated grain reaching SQL
+    bucket = f"date_trunc('{grain}', CAST({x} AS TIMESTAMP))"
     rows = con.execute(
-        f"SELECT strftime(date_trunc('{grain}', CAST({x} AS TIMESTAMP)), '{fmt}') AS x, "
-        f"{agg_sql} AS y FROM {VIEW_NAME} WHERE {x} IS NOT NULL "
-        f"GROUP BY date_trunc('{grain}', CAST({x} AS TIMESTAMP)) "
-        f"ORDER BY date_trunc('{grain}', CAST({x} AS TIMESTAMP)) LIMIT ?",
+        f"SELECT strftime({bucket}, '{fmt}') AS x, {agg_sql} AS y FROM {VIEW_NAME} "
+        f"WHERE {x} IS NOT NULL GROUP BY {bucket} ORDER BY {bucket} DESC LIMIT ?",
         [limit + 1],
     ).fetchall()
-    return _points(rows[:limit]), len(rows) > limit
+    return _points(list(reversed(rows[:limit]))), len(rows) > limit
 
 
 def histogram(

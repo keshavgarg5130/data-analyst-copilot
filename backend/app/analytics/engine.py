@@ -24,7 +24,8 @@ _NUMERIC_PREFIXES = (
     "TINYINT", "SMALLINT", "INTEGER", "BIGINT", "HUGEINT", "UTINYINT", "USMALLINT",
     "UINTEGER", "UBIGINT", "UHUGEINT", "FLOAT", "DOUBLE", "DECIMAL", "REAL",
 )
-_TEMPORAL_PREFIXES = ("DATE", "TIMESTAMP", "TIME")
+# TIME (time of day) is deliberately excluded: it cannot be bucketed by date_trunc.
+_TEMPORAL_PREFIXES = ("DATE", "TIMESTAMP")
 
 
 class ColumnProfile(TypedDict):

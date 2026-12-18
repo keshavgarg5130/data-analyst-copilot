@@ -43,6 +43,9 @@ export interface ChatMessage {
   errorCode?: string;
 }
 
+/** Must match the backend limit on `dataset_ids` (schemas/session.py). */
+export const MAX_SELECTED_DATASETS = 50;
+
 interface Selection {
   selectedIds: string[];
   activeId: string | null;
@@ -55,6 +58,10 @@ export interface WorkspaceContextValue {
   sessionId: string | null;
   sessionError: ApiClientErrorShape | null;
   syncError: ApiClientErrorShape | null;
+  selectionNotice: string | null;
+  dismissSelectionNotice: () => void;
+  /** Resolves true once the server holds the current selection (retries a failed save). */
+  whenSelectionSynced: () => Promise<boolean>;
   selectedIds: string[];
   activeId: string | null;
   selectedDatasets: DatasetSummary[];
@@ -108,6 +115,10 @@ function isMessageList(value: unknown): value is ChatMessage[] {
   );
 }
 
+function selectionKey(selection: Selection): string {
+  return `${selection.activeId ?? ''}|${selection.selectedIds.join(',')}`;
+}
+
 /** Keep selection valid: only existing datasets, active always one of the selected. */
 export function normalizeSelection(
   selection: Selection,
@@ -142,7 +153,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   }, []);
   const [pinnedCharts, setPinnedCharts] = useState<PinnedChart[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const syncSeq = useRef(0);
+  const [selectionNotice, setSelectionNotice] = useState<string | null>(null);
+  const sessionIdRef = useRef<string | null>(null);
+  // Selection saves are serialized: at most one PUT in flight, always sending the latest
+  // selection, so the server can never apply an older selection after a newer one.
+  const syncedKeyRef = useRef<string | null>(null);
+  const inFlightRef = useRef<Promise<boolean> | null>(null);
+  const initStartedRef = useRef(false);
 
   const refreshDatasets = useCallback(async () => {
     try {
@@ -155,6 +172,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   const loadSessionState = useCallback((id: string, ids: string[], active: string | null) => {
     setSessionId(id);
+    sessionIdRef.current = id;
+    syncedKeyRef.current = selectionKey({ selectedIds: ids, activeId: active });
     setSelection({ selectedIds: ids, activeId: active });
     setPinnedCharts(readJson(pinnedChartsKey(id), isPinnedList, []));
     setMessages(readJson(conversationKey(id), isMessageList, []));
@@ -167,7 +186,10 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   }, [loadSessionState]);
 
   // Initial load: datasets + restore (or create) the persisted analysis session.
+  // Guarded so StrictMode's double effect run cannot create two sessions.
   useEffect(() => {
+    if (initStartedRef.current) return;
+    initStartedRef.current = true;
     void refreshDatasets();
     const storedId = readJson<string | null>(
       SESSION_KEY,
@@ -213,24 +235,51 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     }
   }, [existingIds, setSelection]);
 
+  const syncSelection = useCallback((): Promise<boolean> => {
+    if (inFlightRef.current) return inFlightRef.current;
+    const run = async (): Promise<boolean> => {
+      for (;;) {
+        const id = sessionIdRef.current;
+        if (!id) return false;
+        const target = selectionRef.current;
+        const key = selectionKey(target);
+        if (key === syncedKeyRef.current) return true;
+        try {
+          await updateSessionDatasets(id, {
+            dataset_ids: target.selectedIds,
+            active_dataset_id: target.activeId,
+          });
+          syncedKeyRef.current = key;
+          setSyncError(null);
+        } catch (err: unknown) {
+          setSyncError(toErrorShape(err));
+          return false;
+        }
+      }
+    };
+    const promise = run().finally(() => {
+      inFlightRef.current = null;
+    });
+    inFlightRef.current = promise;
+    return promise;
+  }, []);
+
   const applySelection = useCallback(
     (updater: (prev: Selection) => Selection) => {
-      const next = normalizeSelection(updater(selectionRef.current), knownIdsRef.current);
+      let next = normalizeSelection(updater(selectionRef.current), knownIdsRef.current);
+      if (next.selectedIds.length > MAX_SELECTED_DATASETS) {
+        next = normalizeSelection(
+          { ...next, selectedIds: next.selectedIds.slice(0, MAX_SELECTED_DATASETS) },
+          null,
+        );
+        setSelectionNotice(
+          `Up to ${MAX_SELECTED_DATASETS} datasets can be selected for analysis; only the first ${MAX_SELECTED_DATASETS} were selected.`,
+        );
+      }
       setSelection(next);
-      if (!sessionId) return;
-      const seq = ++syncSeq.current;
-      updateSessionDatasets(sessionId, {
-        dataset_ids: next.selectedIds,
-        active_dataset_id: next.activeId,
-      })
-        .then(() => {
-          if (seq === syncSeq.current) setSyncError(null);
-        })
-        .catch((err: unknown) => {
-          if (seq === syncSeq.current) setSyncError(toErrorShape(err));
-        });
+      void syncSelection();
     },
-    [sessionId, setSelection],
+    [setSelection, syncSelection],
   );
 
   const toggleDataset = useCallback(
@@ -365,6 +414,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     sessionId,
     sessionError,
     syncError,
+    selectionNotice,
+    dismissSelectionNotice: () => setSelectionNotice(null),
+    whenSelectionSynced: syncSelection,
     selectedIds: selection.selectedIds,
     activeId: selection.activeId,
     selectedDatasets,

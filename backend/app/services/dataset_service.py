@@ -49,6 +49,10 @@ ALLOWED_CONTENT_TYPES = {
     "text/plain",
     "application/vnd.ms-excel",
     "application/octet-stream",
+    "text/x-csv",
+    "application/x-csv",
+    "text/comma-separated-values",
+    "text/x-comma-separated-values",
 }
 
 
@@ -136,8 +140,14 @@ class DatasetService:
             columns_json=json.dumps(columns),
             storage_key=key,
         )
-        self._repo.add(dataset)
-        self._db.commit()
+        try:
+            self._repo.add(dataset)
+            self._db.commit()
+        except BaseException:
+            self._db.rollback()
+            csv_path.unlink(missing_ok=True)
+            parquet_path.unlink(missing_ok=True)
+            raise
         logger.info(
             "Dataset uploaded",
             extra={"extra_fields": {"dataset_id": dataset.id, "rows": row_count}},

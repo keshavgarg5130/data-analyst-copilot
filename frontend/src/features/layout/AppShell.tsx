@@ -11,7 +11,7 @@ import { Sidebar } from './Sidebar';
 export function AppShell() {
   const [navOpen, setNavOpen] = useState(false);
   const { state: healthState, refresh } = useBackendHealth();
-  const { sessionError, syncError } = useWorkspace();
+  const { sessionError, syncError, selectionNotice, dismissSelectionNotice } = useWorkspace();
 
   return (
     <div className="flex h-screen overflow-hidden bg-slate-950 text-slate-100">
@@ -48,6 +48,14 @@ export function AppShell() {
                 code={syncError.code}
                 message={syncError.message}
               />
+            ) : null}
+            {selectionNotice ? (
+              <div role="status" className="flex items-start justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-sm text-amber-100">
+                <span>{selectionNotice}</span>
+                <button type="button" onClick={dismissSelectionNotice} className="text-xs text-amber-300 hover:text-amber-100">
+                  Dismiss
+                </button>
+              </div>
             ) : null}
             <Outlet />
           </div>

@@ -8,6 +8,12 @@ from app.core.config import Settings
 from app.main import create_app
 
 
+@pytest.fixture(autouse=True)
+def _ignore_local_env_file(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep tests independent of a developer's local .env (limits, keys, paths)."""
+    monkeypatch.setitem(Settings.model_config, "env_file", None)
+
+
 @pytest.fixture()
 def test_settings(tmp_path: Path) -> Settings:
     """Provide isolated Settings pointing SQLite, DuckDB, and uploads into tmp_path."""

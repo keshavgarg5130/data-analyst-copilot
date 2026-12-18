@@ -20,3 +20,12 @@
 
 - **2026-12-18 — `mypy` failed on Python ≥ 3.10 environments:** `backend/pyproject.toml` pinned `python_version = "3.9"`, so mypy could not parse installed `pydantic` (uses `match`). The pin was removed; Python 3.9 syntax compatibility remains enforced by ruff `target-version = "py39"`.
 - **2026-12-18 — Concurrent uploads could drop selections:** when several uploads finished in the same tick, the auto-selection validated against a stale dataset list and dropped earlier uploads. Fixed with a synchronously updated known-IDs ref in `WorkspaceContext`; covered by `tests/upload.test.tsx`.
+- **2026-12-18 — Code-review fixes (pre-merge)** (regression tests: `backend/tests/integration/test_review_regressions.py`, `frontend/tests/reviewRegressions.test.tsx`):
+  - Selection saves could be applied out of order on the server, causing `403 DATASET_NOT_IN_SESSION` for datasets shown as selected. Saves are now serialized (latest wins) and the Copilot waits for the save before asking.
+  - Selecting more than 50 datasets broke syncing; the client now caps the selection at 50 with a notice.
+  - `TIME` (time-of-day) columns were treated as dates, breaking line charts and hiding trend/ROAS suggestions; they are now `text`.
+  - Builder line charts showed only the oldest 20 periods; time series now keep the most recent buckets (builder sends `limit` 240).
+  - Line charts over non-date x were ordered by value; now ordered by x.
+  - StrictMode created two sessions on first load; initialization is guarded.
+  - Common CSV MIME types (`text/x-csv`, `application/x-csv`, `text/comma-separated-values`) were rejected with 415.
+  - Upload files were orphaned if the metadata commit failed; they are now removed.

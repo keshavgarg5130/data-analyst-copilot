@@ -61,7 +61,7 @@ Readiness probe verifying SQLite connectivity and `UPLOAD_DIR` / `DUCKDB_DIR` st
 ### `POST /api/v1/datasets`
 Upload, validate, ingest (DuckDB → Parquet) and profile **one CSV file** (`multipart/form-data`, field `file`).
 Clients upload several files by sending one request per file, so each file succeeds or fails independently.
-- **Validation:** `.csv` extension; content type in `text/csv`, `application/csv`, `text/plain`, `application/vnd.ms-excel`, `application/octet-stream` (or empty); size ≤ `MAX_UPLOAD_MB`; at least one data row. Stored under server-generated UUID names (the client filename is never used as a path).
+- **Validation:** `.csv` extension; content type in `text/csv`, `application/csv`, `text/x-csv`, `application/x-csv`, `text/comma-separated-values`, `text/x-comma-separated-values`, `text/plain`, `application/vnd.ms-excel`, `application/octet-stream` (or empty); size ≤ `MAX_UPLOAD_MB`; at least one data row. Stored under server-generated UUID names (the client filename is never used as a path).
 - **Response `201 Created`:** `DatasetDetail` (see `GET /{dataset_id}`).
 - **Errors:** `413 PAYLOAD_TOO_LARGE`, `415 UNSUPPORTED_MEDIA_TYPE`, `422 INVALID_DATASET_FILE` (unparseable, empty, or header-only).
 - Parquet upload is **not** supported yet.
@@ -101,7 +101,7 @@ Summary fields plus the column profile (computed at upload) and up to 20 sample 
   "sample_rows": [[1001, 149.5]]
 }
 ```
-`kind` is one of `numeric | temporal | boolean | text`. `min`/`max` are set for numeric and temporal columns only.
+`kind` is one of `numeric | temporal | boolean | text` (`DATE`/`TIMESTAMP*` are temporal; time-of-day `TIME` is `text`). `min`/`max` are set for numeric and temporal columns only.
 - **Errors:** `404 DATASET_NOT_FOUND`.
 
 ### `DELETE /api/v1/datasets/{dataset_id}`
@@ -159,7 +159,7 @@ Compute chart data for a declarative spec. Column names are validated against th
     "rationale": null
   }
   ```
-  Bar/pie/line `x` is the category or time bucket; histogram `x` is the bin label and `y` the count; scatter `x`/`y` are numbers (capped at `limit`, max 500).
+  Time series keep the **most recent** `limit` buckets, returned oldest first. Line charts over a non-temporal `x` are ordered by `x`; bar/pie by value (largest first). Bar/pie/line `x` is the category or time bucket; histogram `x` is the bin label and `y` the count; scatter `x`/`y` are numbers (capped at `limit`, max 500).
 - **Errors:** `404 DATASET_NOT_FOUND`, `422 VALIDATION_ERROR`, `422 INVALID_CHART_REQUEST`, `400 QUERY_EXECUTION_ERROR`.
 
 ### `GET /api/v1/datasets/{dataset_id}/charts/suggestions`
@@ -197,6 +197,8 @@ Most recently updated first. `{ "items": [SessionResponse], "total", "limit", "o
 `SessionResponse`; `404 SESSION_NOT_FOUND`. Message history is **not** persisted yet.
 
 ### `PUT /api/v1/sessions/{session_id}/datasets`
+At most 50 `dataset_ids` (the UI caps selections at 50). Clients must not send overlapping updates; the frontend serializes them.
+
 Replace the selection: `{ "dataset_ids": [...], "active_dataset_id": "..." | null }`. Same validation and errors as create, plus `404 SESSION_NOT_FOUND`.
 
 ### `DELETE /api/v1/sessions/{session_id}` — Planned

@@ -3,7 +3,7 @@
 > **Canonical Handoff Record:** This file must always reflect the **actual current repository state**—never an outdated conversation summary. Every AI coding agent must read this file before making changes and update it (preserving relevant history) before finishing any state-changing task.
 
 **Last Updated:** 2026-12-18
-**Current Repository State:** Phase 2 (datasets) complete plus multi-dataset sessions, charts, data quality and a six-page UI. Gemini adapter (Phase 3) not started. Work is on branch `feat/multi-dataset-workspace`.
+**Current Repository State:** Phase 2 (datasets) complete plus multi-dataset sessions, charts, data quality and a six-page UI. Gemini adapter (Phase 3) not started. Merged into `main`.
 
 ---
 
@@ -51,9 +51,9 @@ See [docs/project/requirements.md](requirements.md).
 | Item | Command | Observed Result |
 | :--- | :--- | :--- |
 | Full verification | `./scripts/verify.sh` | Exited `0` (`All verification checks passed.`) |
-| Backend tests | `cd backend && ./.venv/bin/pytest` | `32 passed` (11 existing + 21 new: datasets, quality, charts, sessions/authorization, system) |
+| Backend tests | `cd backend && ./.venv/bin/pytest` | `44 passed` (11 existing + 33 new: datasets, quality, charts, sessions/authorization, system, review regressions) |
 | Backend lint/types | `ruff check app tests`, `mypy app` | `All checks passed!`, `Success: no issues found in 44 source files` |
-| Frontend tests | `cd frontend && npm test` | `7` files, `38` tests passed |
+| Frontend tests | `cd frontend && npm test` | `8` files, `42` tests passed |
 | Frontend typecheck/build | `npm run typecheck && npm run build` | Passed |
 | Live API smoke test | uvicorn on a temp DB, curl with two generated CSVs (500-row sales, 33-row marketing) | Uploads `201`; CORS preflight for `PUT` `200`; suggestions returned line/bar/pie/histogram (sales) and line/bar/pie/histogram/scatter/ROAS line (marketing); quality flagged 16 IQR outliers; query `501 AI_PROVIDER_NOT_CONFIGURED`; dataset outside session `403` |
 | Browser rendering | — | **Not verified** (no browser available in the environment); covered only by Vitest/RTL in jsdom |
@@ -64,7 +64,7 @@ See [docs/project/requirements.md](requirements.md).
 
 ## 6. In-Progress Work
 
-- None uncommitted. Branch `feat/multi-dataset-workspace` pushed; no PR opened.
+- None. Branch `feat/multi-dataset-workspace` passed a high-effort code review (8 findings, all fixed with regression tests) and was merged into `main`.
 
 ---
 
@@ -149,6 +149,6 @@ Before ending a session, every agent must:
 
 ## Handoff History
 
-- **2026-12-18 (Multi-dataset workspace):** Added dataset ingestion/profiling/deletion, data-quality report, computed charts and suggestions, multi-dataset analysis sessions with session-level authorization, `/system`; rebuilt the frontend as a six-page routed workspace with multi-file upload, shared dataset selection, Charts & Analytics dashboard, Data Quality and Settings. ADR-0006. Removed mypy `python_version` pin. `./scripts/verify.sh` passed (backend 32 tests, frontend 38 tests). AI answers still `501` pending Gemini adapter.
+- **2026-12-18 (Multi-dataset workspace):** Added dataset ingestion/profiling/deletion, data-quality report, computed charts and suggestions, multi-dataset analysis sessions with session-level authorization, `/system`; rebuilt the frontend as a six-page routed workspace with multi-file upload, shared dataset selection, Charts & Analytics dashboard, Data Quality and Settings. ADR-0006. Removed mypy `python_version` pin. Code review: 8 findings fixed (selection save ordering, 50-dataset cap, TIME columns, time-series truncation, line ordering, StrictMode double session, CSV MIME types, orphaned files). `./scripts/verify.sh` passed (backend 44 tests, frontend 42 tests). AI answers still `501` pending Gemini adapter.
 - **2026-12-17 (Phase 1 Foundation):** Implemented FastAPI backend (`main.py`, `core/`, `api/routes/health.py`, `db/database.py`, `schemas/`, `services/health_service.py`, `ai/providers/{base,factory}.py`, 11 Pytest tests), React+Vite+TS+Tailwind+Recharts frontend (`WorkspacePage`, `Header`, `Sidebar`, `DatasetSection`, `AnalysisWorkspace`, `ChartCard`, `useBackendHealth`, `apiRequest`, 4 Vitest tests), Dockerfiles, `docker-compose.yml`, `scripts/dev.sh`, and `scripts/verify.sh`. Verified `./scripts/verify.sh` and live `/api/v1/health` connectivity (`200 OK` + CORS); Docker Compose build remains unverified.
 - **2026-12-17 (Phase 0 Bootstrap):** Created root/scoped `AGENTS.md`, multi-agent adapters (`GEMINI.md`, `CLAUDE.md`, `.cursor/rules/`), `.agent/workflows/`, `docs/` architecture/AI/API/engineering/ADR specifications (`0001`–`0005`), project state trackers, `.env.example`, `.gitignore`, `README.md`, and `CHANGELOG.md`. Verified `45` `.md`/`.mdc` files and `315` internal links. Local Git initialized on `main` (`3c84503` + subsequent updates); push to `origin` awaiting user GitHub credentials.

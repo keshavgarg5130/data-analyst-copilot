@@ -245,7 +245,9 @@ class ChartService:
                 grain = req.time_grain or "month"
                 raw, truncated = chart_engine.by_time(con, req.x_field, agg_sql, grain, req.limit)
             else:
-                raw, truncated = chart_engine.by_category(con, req.x_field, agg_sql, req.limit)
+                raw, truncated = chart_engine.by_category(
+                    con, req.x_field, agg_sql, req.limit, order_by_x=req.chart_type == "line"
+                )
             points = [ChartPoint(**p) for p in raw]
             if req.aggregation == "ratio":
                 assert req.y_field and req.denominator_field

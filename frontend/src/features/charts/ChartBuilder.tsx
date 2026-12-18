@@ -55,6 +55,8 @@ export function ChartBuilder({ datasets, defaultDatasetId, onCreate }: ChartBuil
       y_field: usesY && yField ? yField : null,
       aggregation: chartType === 'scatter' || chartType === 'histogram' ? 'sum' : aggregation,
       time_grain: chartType === 'line' && xCol?.kind === 'temporal' ? grain : null,
+      // Time series keep the most recent N buckets; scatter is capped at 500 points.
+      limit: chartType === 'line' ? 240 : chartType === 'scatter' ? 500 : 20,
     };
     setSubmitting(true);
     setError(null);
