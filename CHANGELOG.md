@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Read-only SQL safety: parser-level single-SELECT validation, table allowlist, table-function and denied-function blocking; sandboxed DuckDB with external access disabled and config locked; row cap and timeout.
 - Server-side conversation history (`analysis_messages`; `GET`/`DELETE /api/v1/sessions/{id}/messages`); follow-up questions include recent turns and prior SQL.
 - Copilot UI shows SQL, result tables and inline charts that can be pinned to Charts & Analytics.
+- Prompt `copilot-v2`: aggregate each table before cross-dataset joins (fixes double-counting found in live testing).
 - New settings: `LLM_TIMEOUT_SECONDS`, `LLM_MAX_RETRIES`, `LLM_RETRY_BACKOFF_SECONDS`, `MAX_AGENT_STEPS`, `MAX_TOOL_CALLS`, `MAX_TOOL_OUTPUT_CHARS`, `MAX_CONTEXT_MESSAGES`, `MAX_PREVIEW_ROWS`.
 - Dataset ingestion (FR-01–03): CSV upload with type/size/empty validation, DuckDB → Parquet storage, column profiling, list/detail/sample rows, deletion.
 - Data-quality report (`GET /datasets/{id}/quality`): missing values, duplicate rows, unique counts, constant/empty columns, 1.5×IQR outliers.
