@@ -44,3 +44,92 @@ class ProviderNotConfiguredError(AppError):
             status_code=501,
             details={"provider": provider_name},
         )
+
+
+class DatasetNotFoundError(AppError):
+    """Raised when a referenced dataset does not exist."""
+
+    def __init__(self, dataset_id: str) -> None:
+        super().__init__(
+            code="DATASET_NOT_FOUND",
+            message="Dataset was not found.",
+            status_code=404,
+            details={"dataset_id": dataset_id},
+        )
+
+
+class SessionNotFoundError(AppError):
+    """Raised when a referenced analysis session does not exist."""
+
+    def __init__(self, session_id: str) -> None:
+        super().__init__(
+            code="SESSION_NOT_FOUND",
+            message="Analysis session was not found.",
+            status_code=404,
+            details={"session_id": session_id},
+        )
+
+
+class UnsupportedMediaTypeError(AppError):
+    """Raised when an uploaded file is not an accepted dataset format."""
+
+    def __init__(self, message: str = "Only .csv files are supported.") -> None:
+        super().__init__(code="UNSUPPORTED_MEDIA_TYPE", message=message, status_code=415)
+
+
+class PayloadTooLargeError(AppError):
+    """Raised when an uploaded file exceeds MAX_UPLOAD_MB."""
+
+    def __init__(self, max_upload_mb: int) -> None:
+        super().__init__(
+            code="PAYLOAD_TOO_LARGE",
+            message=f"File exceeds the {max_upload_mb} MB upload limit.",
+            status_code=413,
+            details={"max_upload_mb": max_upload_mb},
+        )
+
+
+class InvalidDatasetFileError(AppError):
+    """Raised when an uploaded file cannot be parsed into a non-empty table."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(code="INVALID_DATASET_FILE", message=message, status_code=422)
+
+
+class DatasetNotInSessionError(AppError):
+    """Raised when a request references datasets that are not attached to the session."""
+
+    def __init__(self, dataset_ids: list[str]) -> None:
+        super().__init__(
+            code="DATASET_NOT_IN_SESSION",
+            message="One or more datasets are not part of this analysis session.",
+            status_code=403,
+            details={"dataset_ids": dataset_ids},
+        )
+
+
+class NoDatasetsSelectedError(AppError):
+    """Raised when an analysis request has no dataset context."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            code="NO_DATASETS_SELECTED",
+            message="Select at least one dataset before asking a question.",
+            status_code=422,
+        )
+
+
+class InvalidChartRequestError(AppError):
+    """Raised when a chart request references unknown or incompatible columns."""
+
+    def __init__(self, message: str, details: Optional[dict[str, Any]] = None) -> None:
+        super().__init__(
+            code="INVALID_CHART_REQUEST", message=message, status_code=422, details=details
+        )
+
+
+class AnalyticsExecutionError(AppError):
+    """Raised when a DuckDB analytical computation fails."""
+
+    def __init__(self, message: str = "Analytical computation failed.") -> None:
+        super().__init__(code="QUERY_EXECUTION_ERROR", message=message, status_code=400)
