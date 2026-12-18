@@ -221,3 +221,56 @@ def test_orchestrator_preserves_generated_tool_call_ids_in_assistant_message(
     tool_message = next(message for message in second_call_messages if message.role == "tool")
     assert assistant_message.tool_calls[0].id
     assert assistant_message.tool_calls[0].id == tool_message.tool_call_id
+
+
+def test_registry_requires_explicit_dataset_id_only_when_several_are_attached() -> None:
+    registry = ToolRegistry()
+    multi = ToolContext(
+        dataset_ids=["dataset-1", "dataset-2"],
+        active_dataset_id="dataset-1",
+        analytics_service=None,
+    )
+
+    result = registry.execute("get_dataset_schema", {}, multi)
+
+    assert result.status == "error"
+    assert result.error_code == "DATASET_ID_REQUIRED"
+    assert "dataset-1" in (result.error_message or "")
+    assert "dataset-2" in (result.error_message or "")
+
+
+def test_system_prompt_describes_every_dataset_and_multi_dataset_rules() -> None:
+    summaries = [
+        {
+            "dataset_id": f"dataset-{index}",
+            "filename": f"file-{index}.csv",
+            "relation_name": f"ds_{index}",
+            "row_count": 10 * index,
+            "column_count": 1,
+            "columns": [{"name": f"col_{index}", "semantic_type": "numeric"}],
+        }
+        for index in (1, 2, 3)
+    ]
+    context = ToolContext(
+        dataset_ids=["dataset-1", "dataset-2", "dataset-3"],
+        dataset_summaries=summaries,
+        analytics_service=None,
+    )
+
+    prompt = build_system_prompt(context)
+
+    for index in (1, 2, 3):
+        assert f"file-{index}.csv" in prompt
+        assert f"ds_{index}" in prompt
+        assert f"col_{index}" in prompt
+    assert "Multiple datasets (3)" in prompt
+    assert "Never analyze only the first dataset" in prompt
+    assert '"active"' not in prompt
+
+    single = build_system_prompt(
+        ToolContext(
+            dataset_ids=["dataset-1"], dataset_summaries=summaries[:1], analytics_service=None
+        )
+    )
+    assert "Multiple datasets" not in single
+    assert "file-1.csv" in single

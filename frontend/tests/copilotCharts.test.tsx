@@ -99,6 +99,7 @@ describe('Copilot charts and session context', () => {
     seedSelection(['d1', 'd2']);
 
     renderApp('/copilot');
+    expect(await screen.findByText(/this session analyzes 1 dataset, but 2 are selected/i)).toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: /use workspace selection \(2\)/i }));
 
     await waitFor(() => expect(update).toHaveBeenCalledWith('s1', { dataset_ids: ['d1', 'd2'] }));

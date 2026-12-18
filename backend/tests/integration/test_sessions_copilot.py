@@ -689,3 +689,68 @@ def test_copilot_compare_tool_rejects_missing_and_incompatible_columns(
     assert results[0]["error_code"] == "INCOMPATIBLE_COLUMN_TYPE"
     assert results[1]["status"] == "error"
     assert results[1]["error_code"] == "COLUMN_NOT_FOUND"
+
+
+def test_copilot_sees_every_selected_dataset_and_never_defaults_to_the_first(
+    client: TestClient,
+) -> None:
+    """Regression: multi-dataset sessions used to analyze only the first dataset."""
+    dataset_one = _upload_dataset(client, "sales.csv", CSV_ONE)
+    dataset_two = _upload_dataset(client, "marketing.csv", CSV_TWO)
+    session = _create_session(client, [dataset_one, dataset_two])
+    fake = _fake_provider(
+        # A call without dataset_id must not silently run on the first dataset.
+        LLMResponse(
+            model="fake-gemini",
+            tool_calls=[
+                _tool_call("aggregate_data", {"metrics": [{"operation": "count"}]}, "c1")
+            ],
+        ),
+        LLMResponse(
+            model="fake-gemini",
+            tool_calls=[
+                _tool_call(
+                    "aggregate_data",
+                    {"dataset_id": dataset_one, "metrics": [{"operation": "count"}]},
+                    "c2",
+                ),
+                _tool_call(
+                    "aggregate_data",
+                    {"dataset_id": dataset_two, "metrics": [{"operation": "count"}]},
+                    "c3",
+                ),
+            ],
+        ),
+        LLMResponse(content="sales.csv has 7 rows; marketing.csv has 3.", model="fake-gemini"),
+    )
+    client.app.state.llm_provider = fake  # type: ignore[attr-defined]
+
+    response = client.post(
+        f"/api/v1/sessions/{session['id']}/messages",
+        json={"content": "How many orders are there?"},
+    )
+
+    assert response.status_code == 200
+    system_prompt = fake.calls[0]["messages"][0].content  # type: ignore[index]
+    for expected in (
+        dataset_one,
+        dataset_two,
+        "sales.csv",
+        "marketing.csv",
+        relation_name_for_dataset(dataset_two),
+        "answer using ALL attached datasets",
+    ):
+        assert expected in system_prompt
+
+    results = response.json()["assistant_message"]["tool_results"]
+    assert results[0]["status"] == "error"
+    assert results[0]["error_code"] == "DATASET_ID_REQUIRED"
+    assert [item["status"] for item in results[1:]] == ["success", "success"]
+    # The tool outputs returned to the model come from both datasets (7 and 3 rows).
+    tool_messages = [
+        message.content
+        for message in fake.calls[2]["messages"]  # type: ignore[attr-defined]
+        if message.role == "tool"
+    ]
+    assert any(dataset_one in content and "7" in content for content in tool_messages)
+    assert any(dataset_two in content and "3" in content for content in tool_messages)

@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - "Use workspace selection" in the Copilot session context: applies the workspace dataset selection to the open session via `PATCH /sessions/{id}`, keeping the conversation.
 
 ### Fixed
+- Copilot analyzed only the first of several selected datasets: the system prompt (`phase3-v2`) now describes every attached dataset (filename, relation, size, columns) and instructs analysis across all of them; Copilot tools return `DATASET_ID_REQUIRED` instead of silently defaulting to the first dataset when several are attached; the Copilot page shows a notice when the open session's datasets differ from the workspace selection.
 - Date-grain buckets cast to `DATE` so aggregate/chart results are consistent across DuckDB versions.
 - mypy configuration no longer pins `python_version = "3.9"` (installed dependencies use 3.10+ syntax).
 - Phase 3 Copilot, sessions, analytics, and SQL guardrails:

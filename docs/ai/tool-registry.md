@@ -7,7 +7,7 @@
 ## 1. Registry Principles
 
 - **Explicit Allowlist:** Only tools statically registered in `backend/app/ai/tools/registry.py` (`ToolRegistry`) can be invoked by the Copilot orchestrator. Dynamic tool loading or arbitrary Python execution is prohibited.
-- **Session-Scoped Dataset Context:** Every tool runs with server-supplied `ToolContext(dataset_ids, active_dataset_id, analytics_service)`. Optional `dataset_id` arguments default to the active/first session dataset and are rejected with `403 DATASET_NOT_AUTHORIZED` when outside `dataset_ids`. No session dataset yields `422 NO_DATASET_CONTEXT`.
+- **Session-Scoped Dataset Context:** Every tool runs with server-supplied `ToolContext(dataset_ids, active_dataset_id, analytics_service)`. Optional `dataset_id` arguments may be omitted only when exactly one dataset is attached; with several attached, an omitted `dataset_id` returns tool error `DATASET_ID_REQUIRED` (listing the authorized IDs) so the model retries explicitly instead of silently analyzing the first dataset. IDs outside `dataset_ids` are rejected with `403 DATASET_NOT_AUTHORIZED`. No session dataset yields `422 NO_DATASET_CONTEXT`.
 - **Strict Pydantic Validation:** Every tool input uses a strict Pydantic v2 model (`extra="forbid"`). Validation failures return a structured tool error (`UNKNOWN_TOOL`, `INVALID_TOOL_ARGUMENTS`) to the model rather than crashing the turn.
 - **Bounded Outputs:** Summaries are truncated to 500 characters; serialized output sent back to the model is compacted to `MAX_TOOL_OUTPUT_CHARS`. Persisted tool-call arguments are also bounded (oversized arguments become `{"_truncated": true, "preview": "..."}`).
 
@@ -15,7 +15,7 @@
 
 ## 2. Registered Tools
 
-All tools accept an optional `dataset_id` where noted. `get_dataset_schema`, `get_dataset_profile`, `get_sample_rows`, `aggregate_data`, `execute_readonly_sql`, `detect_anomalies`, and `generate_chart_data` default to the session's active dataset; `compare_datasets` requires `dataset_ids` of 2–5 authorized datasets.
+All tools accept an optional `dataset_id` where noted. `get_dataset_schema`, `get_dataset_profile`, `get_sample_rows`, `aggregate_data`, `execute_readonly_sql`, `detect_anomalies`, and `generate_chart_data` default to the session's dataset only when exactly one is attached (otherwise `DATASET_ID_REQUIRED`); `compare_datasets` requires `dataset_ids` of 2–5 authorized datasets.
 
 ### Tool 1: `get_dataset_schema`
 

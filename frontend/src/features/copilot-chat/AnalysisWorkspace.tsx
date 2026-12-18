@@ -386,17 +386,27 @@ export function AnalysisWorkspace({
                     <Database className="h-3.5 w-3.5 text-indigo-400" />
                     Dataset context
                   </p>
-                  {workspaceSelectionDiffers ? (
+                </div>
+                {workspaceSelectionDiffers && detail ? (
+                  <div
+                    role="status"
+                    className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-100"
+                  >
+                    <span>
+                      This session analyzes {detail.dataset_ids.length} dataset
+                      {detail.dataset_ids.length === 1 ? '' : 's'}, but {preferredDatasetIds.length}{' '}
+                      {preferredDatasetIds.length === 1 ? 'is' : 'are'} selected in the workspace.
+                    </span>
                     <button
                       type="button"
                       onClick={() => void applyWorkspaceSelection()}
                       disabled={sessions.updatingSession}
-                      className="rounded-md border border-slate-700 px-2 py-0.5 text-[11px] text-slate-300 transition hover:border-slate-600 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="rounded-md border border-amber-400/40 px-2 py-0.5 text-[11px] font-medium text-amber-100 transition hover:bg-amber-500/20 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       Use workspace selection ({preferredDatasetIds.length})
                     </button>
-                  ) : null}
-                </div>
+                  </div>
+                ) : null}
                 {datasets.listState.status === 'loading' ? (
                   <p role="status" className="text-xs text-slate-400">
                     Loading datasets...

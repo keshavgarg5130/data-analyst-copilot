@@ -23,6 +23,8 @@ class ToolContext(BaseModel):
 
     dataset_ids: list[str] = Field(default_factory=list)
     active_dataset_id: Optional[str] = None
+    # Bounded per-dataset metadata (filename, relation, size, columns) for the system prompt.
+    dataset_summaries: list[dict[str, Any]] = Field(default_factory=list)
     analytics_service: Any
 
     model_config = {"arbitrary_types_allowed": True}
@@ -61,9 +63,15 @@ def _resolve_dataset_id(requested: Optional[str], context: ToolContext) -> str:
             "No dataset is attached to this session. Ask the user to select a dataset first.",
             code="NO_DATASET_CONTEXT",
         )
-    if context.active_dataset_id and context.active_dataset_id in context.dataset_ids:
-        return context.active_dataset_id
-    return context.dataset_ids[0]
+    if len(context.dataset_ids) == 1:
+        return context.dataset_ids[0]
+    # Never guess with several datasets attached: silently using the first one made
+    # multi-dataset sessions analyze only that dataset. The model retries with an explicit ID.
+    raise InvalidAnalyticsRequestError(
+        "This session has several datasets; pass dataset_id explicitly. "
+        f"Authorized dataset_id values: {', '.join(context.dataset_ids)}.",
+        code="DATASET_ID_REQUIRED",
+    )
 
 
 def _analytics(context: ToolContext) -> AnalyticsService:

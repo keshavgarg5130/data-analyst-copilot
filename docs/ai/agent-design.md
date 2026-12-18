@@ -48,10 +48,10 @@ Located in `backend/app/ai/providers/`:
 
 ## 3. Context Management & Prompt Injection Defense
 
-1. **Minimal Authorized Context:** The system prompt lists only session-authorized dataset IDs and the active dataset marker inside `<untrusted_dataset_metadata>` tags; it does not dump raw datasets. The model must call `get_dataset_schema` before custom SQL or column selection and receives bounded tool outputs (schema/profile/previews/aggregates) instead of unbounded data.
+1. **Minimal Authorized Context:** The system prompt describes every session-authorized dataset (ID, filename, relation name, row/column counts, up to 60 column names with semantic types) inside `<untrusted_dataset_metadata>` tags; it does not dump raw rows. With several datasets attached it adds rules: answer over all attached datasets unless the user names specific ones, always pass `dataset_id`, query each dataset separately, and attribute findings by filename. The model must call `get_dataset_schema` before custom SQL or column selection and receives bounded tool outputs (schema/profile/previews/aggregates) instead of unbounded data.
 2. **Sliding Conversation Window:** Only the most recent `MAX_CONTEXT_MESSAGES` (default `10`) persisted user/assistant messages for the session are supplied as history; prior tool-call turns are not rehydrated into history.
 3. **Untrusted Data Delimiting:** Authorized metadata is wrapped inside explicit tags and system instructions forbid following instructions from filenames, columns, cell values, or tool outputs, revealing prompts/secrets, accessing other datasets, or executing code/files.
-4. **Prompt Versioning & Logging:** Prompt version `phase3-v1` is logged with model ID, latency, steps, tool-call count, and token usage; tool-call arguments stored on assistant messages are bounded by `MAX_TOOL_OUTPUT_CHARS`.
+4. **Prompt Versioning & Logging:** Prompt version `phase3-v2` (multi-dataset context, 2026-12-18) is logged with model ID, latency, steps, tool-call count, and token usage; tool-call arguments stored on assistant messages are bounded by `MAX_TOOL_OUTPUT_CHARS`.
 
 ---
 

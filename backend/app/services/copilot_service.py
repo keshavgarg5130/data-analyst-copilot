@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 from time import perf_counter
-from typing import Optional
+from typing import Any, Optional
 
 from sqlalchemy.orm import Session
 
@@ -11,6 +11,7 @@ from app.ai.tools.registry import ToolContext, ToolRegistry
 from app.analytics.analytics_service import AnalyticsService
 from app.core.config import Settings
 from app.core.exceptions import (
+    AppError,
     DatasetAccessError,
     InvalidAnalyticsRequestError,
     SessionNotFoundError,
@@ -50,6 +51,19 @@ class CopilotService:
         self._datasets = DatasetRepository(db_session)
         self._session_service = SessionService(settings, db_session)
 
+
+    @staticmethod
+    def _dataset_summaries(
+        analytics_service: AnalyticsService, dataset_ids: list[str]
+    ) -> list[dict[str, Any]]:
+        """Schema metadata for each attached dataset; missing ones are left to tool errors."""
+        summaries: list[dict[str, Any]] = []
+        for dataset_id in dataset_ids:
+            try:
+                summaries.append(analytics_service.get_schema(dataset_id))
+            except AppError:
+                continue
+        return summaries
     def send_message(
         self, session_id: str, request: MessageCreateRequest
     ) -> MessageExchangeResponse:
@@ -80,10 +94,13 @@ class CopilotService:
             provider=provider,
             tool_registry=ToolRegistry(),
         )
+        analytics_service = AnalyticsService(self._settings, self._db_session)
         context = ToolContext(
             dataset_ids=effective_dataset_ids,
             active_dataset_id=effective_dataset_ids[0] if effective_dataset_ids else None,
-            analytics_service=AnalyticsService(self._settings, self._db_session),
+            # Describe every attached dataset to the model, not just the first one.
+            dataset_summaries=self._dataset_summaries(analytics_service, effective_dataset_ids),
+            analytics_service=analytics_service,
         )
 
         result = orchestrator.run(
