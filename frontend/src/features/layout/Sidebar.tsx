@@ -1,89 +1,55 @@
-import { Activity, Database, LayoutDashboard, MessageSquareText, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
+import { NavLink } from 'react-router-dom';
 
-export type WorkspaceSection = 'workspace' | 'datasets' | 'sessions';
+import { useWorkspace } from '../workspace/WorkspaceContext';
+import { NAV_ITEMS } from './navigation';
 
 interface SidebarProps {
-  activeSection: WorkspaceSection;
-  onSelectSection: (section: WorkspaceSection) => void;
+  open: boolean;
+  onNavigate: () => void;
 }
 
-const NAV_ITEMS: Array<{
-  id: WorkspaceSection;
-  label: string;
-  description: string;
-  icon: typeof LayoutDashboard;
-}> = [
-  {
-    id: 'workspace',
-    label: 'Analysis Workspace',
-    description: 'Overview & readiness',
-    icon: LayoutDashboard,
-  },
-  {
-    id: 'datasets',
-    label: 'Datasets',
-    description: 'Tables & profiles (Phase 2)',
-    icon: Database,
-  },
-  {
-    id: 'sessions',
-    label: 'Copilot Chat',
-    description: 'NL-to-SQL engine (Phase 3)',
-    icon: MessageSquareText,
-  },
-];
+export function Sidebar({ open, onNavigate }: SidebarProps) {
+  const { selectedIds, datasets } = useWorkspace();
+  const total = datasets.status === 'success' ? datasets.data.length : null;
 
-export function Sidebar({ activeSection, onSelectSection }: SidebarProps) {
   return (
-    <aside className="flex w-full shrink-0 flex-col border-b border-slate-800/80 bg-slate-950/90 lg:w-68 lg:border-r lg:border-b-0">
-      <div className="flex items-center gap-3 border-b border-slate-800/80 px-5 py-4">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-400 ring-1 ring-indigo-500/30">
-          <Sparkles className="h-5 w-5" />
+    <aside
+      className={`${open ? 'flex' : 'hidden'} fixed inset-y-0 left-0 z-40 w-64 flex-col border-r border-slate-800 bg-slate-950 lg:static lg:flex`}
+    >
+      <div className="flex h-14 items-center gap-2.5 border-b border-slate-800 px-4">
+        <div className="flex h-7 w-7 items-center justify-center rounded-md bg-indigo-500/15 text-indigo-300">
+          <Sparkles className="h-4 w-4" />
         </div>
-        <div>
-          <p className="text-sm font-semibold tracking-tight text-slate-100">
-            Data Analyst Copilot
-          </p>
-          <p className="text-[11px] text-slate-400">DuckDB · FastAPI · Gemini</p>
-        </div>
+        <span className="text-sm font-semibold text-slate-100">Data Analyst Copilot</span>
       </div>
 
-      <nav aria-label="Primary navigation" className="flex-1 space-y-1 p-3">
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-          const isActive = activeSection === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onSelectSection(item.id)}
-              aria-current={isActive ? 'page' : undefined}
-              className={`flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition ${
+      <nav aria-label="Primary navigation" className="flex-1 space-y-0.5 p-2">
+        {NAV_ITEMS.map(({ path, label, icon: Icon }) => (
+          <NavLink
+            key={path}
+            to={path}
+            end={path === '/'}
+            onClick={onNavigate}
+            className={({ isActive }) =>
+              `flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm transition-colors ${
                 isActive
-                  ? 'bg-indigo-500/15 text-indigo-200 ring-1 ring-indigo-500/30'
+                  ? 'bg-slate-800/80 font-medium text-slate-50'
                   : 'text-slate-400 hover:bg-slate-900 hover:text-slate-200'
-              }`}
-            >
-              <Icon className="mt-0.5 h-4 w-4 shrink-0" />
-              <div>
-                <p className="text-xs font-semibold">{item.label}</p>
-                <p className="text-[11px] text-slate-500">{item.description}</p>
-              </div>
-            </button>
-          );
-        })}
+              }`
+            }
+          >
+            <Icon className="h-4 w-4 shrink-0" />
+            {label}
+          </NavLink>
+        ))}
       </nav>
 
-      <div className="border-t border-slate-800/80 p-4">
-        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
-          <div className="flex items-center gap-2 text-xs font-medium text-slate-300">
-            <Activity className="h-3.5 w-3.5 text-indigo-400" />
-            <span>Foundation Mode</span>
-          </div>
-          <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
-            Phase 1 scaffold active. Dataset ingestion and Gemini orchestration follow in Phases 2–3.
-          </p>
-        </div>
+      <div className="border-t border-slate-800 p-4 text-xs text-slate-400">
+        <p className="font-medium text-slate-300">Analysis context</p>
+        <p className="mt-1">
+          {selectedIds.length} of {total ?? '—'} dataset{total === 1 ? '' : 's'} selected
+        </p>
       </div>
     </aside>
   );

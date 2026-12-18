@@ -1,58 +1,65 @@
-import { CheckCircle2, Loader2, RefreshCw, XCircle } from 'lucide-react';
+import { CheckCircle2, Loader2, Menu, XCircle } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 
 import type { AsyncState, HealthResponse } from '../../api/types';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { useWorkspace } from '../workspace/WorkspaceContext';
+import { NAV_ITEMS } from './navigation';
 
 interface HeaderProps {
   healthState: AsyncState<HealthResponse>;
-  onRefreshHealth: () => void;
+  onToggleNav: () => void;
 }
 
-export function Header({ healthState, onRefreshHealth }: HeaderProps) {
+export function Header({ healthState, onToggleNav }: HeaderProps) {
+  const location = useLocation();
+  const { datasetById, activeId, selectedIds } = useWorkspace();
+  const current = NAV_ITEMS.find((item) =>
+    item.path === '/' ? location.pathname === '/' : location.pathname.startsWith(item.path),
+  );
+  const active = activeId ? datasetById.get(activeId) : undefined;
+
   return (
-    <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800/80 bg-slate-950/70 px-6 py-4 backdrop-blur">
-      <div>
-        <h1 className="text-base font-semibold tracking-tight text-slate-100">
-          Analytics Control Plane
-        </h1>
-        <p className="text-xs text-slate-400">
-          Local-first tabular analysis workspace with isolated DuckDB execution
-        </p>
-      </div>
-
-      <div className="flex items-center gap-2.5" aria-live="polite">
-        {healthState.status === 'loading' ? (
-          <StatusBadge tone="accent">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            <span>Checking API...</span>
-          </StatusBadge>
-        ) : null}
-
-        {healthState.status === 'success' ? (
-          <StatusBadge tone="success">
-            <CheckCircle2 className="h-3.5 w-3.5" />
-            <span>
-              API Connected · v{healthState.data.version} · DB {healthState.data.database}
-            </span>
-          </StatusBadge>
-        ) : null}
-
-        {healthState.status === 'error' ? (
-          <StatusBadge tone="danger">
-            <XCircle className="h-3.5 w-3.5" />
-            <span>API Disconnected</span>
-          </StatusBadge>
-        ) : null}
-
+    <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-slate-800 bg-slate-950/80 px-4 backdrop-blur lg:px-6">
+      <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"
-          onClick={onRefreshHealth}
-          aria-label="Refresh backend connection status"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-700 hover:bg-slate-800"
+          onClick={onToggleNav}
+          aria-label="Toggle navigation"
+          className="rounded-md p-1.5 text-slate-400 hover:bg-slate-800 lg:hidden"
         >
-          <RefreshCw className="h-3.5 w-3.5" />
-          Check
+          <Menu className="h-5 w-5" />
         </button>
+        <span className="truncate text-sm text-slate-400">{current?.label ?? 'Not found'}</span>
+      </div>
+
+      <div className="flex min-w-0 items-center gap-2" aria-live="polite">
+        <span className="hidden truncate text-xs text-slate-400 md:inline" data-testid="context-indicator">
+          {active ? (
+            <>
+              Active: <span className="font-medium text-slate-200">{active.name}</span>
+              {selectedIds.length > 1 ? ` +${selectedIds.length - 1}` : ''}
+            </>
+          ) : (
+            'No dataset selected'
+          )}
+        </span>
+        {healthState.status === 'loading' ? (
+          <StatusBadge tone="neutral">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            Checking API
+          </StatusBadge>
+        ) : healthState.status === 'success' ? (
+          <StatusBadge tone="success">
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            API connected
+          </StatusBadge>
+        ) : (
+          <StatusBadge tone="danger">
+            <XCircle className="h-3.5 w-3.5" />
+            API disconnected
+          </StatusBadge>
+        )}
       </div>
     </header>
   );

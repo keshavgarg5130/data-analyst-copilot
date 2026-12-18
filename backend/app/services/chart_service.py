@@ -144,9 +144,10 @@ class ChartService:
             plan.append((
                 ChartRequest(chart_type="pie", x_field=pie_cat["name"],
                              y_field=measure["name"] if measure else None,
-                             aggregation="sum" if measure else "count", limit=PIE_MAX_SLICES),
-                f"Share of {'`' + measure['name'] + '`' if measure else 'rows'} "
-                f"by '{pie_cat['name']}'.",
+                             aggregation="sum" if measure else "count", limit=PIE_MAX_SLICES,
+                             title=f"Share of {humanize(measure['name']) if measure else 'rows'}"
+                                   f" by {humanize(pie_cat['name'])}"),
+                f"Share of {repr(measure['name']) if measure else 'rows'} by '{pie_cat['name']}'.",
             ))
 
         hist_candidates = sorted(measures, key=lambda c: _rank(c["name"], HIST_HINTS))

@@ -47,7 +47,7 @@ function isErrorEnvelope(value: unknown): value is ApiErrorEnvelope {
 export async function apiRequest<T>(
   path: string,
   options: {
-    method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+    method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
     signal?: AbortSignal;
     body?: unknown;
   } = {},
@@ -107,5 +107,91 @@ export async function apiRequest<T>(
     });
   }
 
+  if (response.status === 204) {
+    return undefined as T;
+  }
   return (await response.json()) as T;
+}
+
+function parseXhrError(xhr: XMLHttpRequest): ApiClientError {
+  let parsed: unknown = null;
+  try {
+    parsed = JSON.parse(xhr.responseText);
+  } catch {
+    parsed = null;
+  }
+  if (isErrorEnvelope(parsed)) {
+    return new ApiClientError({
+      code: parsed.error.code,
+      message: parsed.error.message,
+      statusCode: xhr.status,
+      requestId: parsed.request_id,
+      details: parsed.error.details,
+    });
+  }
+  return new ApiClientError({
+    code: 'HTTP_ERROR',
+    message: `Backend returned HTTP ${xhr.status}.`,
+    statusCode: xhr.status,
+  });
+}
+
+/**
+ * Upload one file as multipart/form-data with progress reporting.
+ * Uses XMLHttpRequest because fetch does not expose upload progress.
+ */
+export function uploadFileWithProgress<T>(
+  path: string,
+  file: File,
+  options: { onProgress?: (fraction: number) => void; signal?: AbortSignal } = {},
+): Promise<T> {
+  const url = `${getApiBaseUrl()}${path.startsWith('/') ? path : `/${path}`}`;
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', url);
+    xhr.setRequestHeader('Accept', 'application/json');
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && options.onProgress) {
+        options.onProgress(event.total > 0 ? event.loaded / event.total : 0);
+      }
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          resolve(JSON.parse(xhr.responseText) as T);
+        } catch {
+          reject(
+            new ApiClientError({
+              code: 'INVALID_RESPONSE',
+              message: 'Backend returned an unreadable response.',
+              statusCode: xhr.status,
+            }),
+          );
+        }
+        return;
+      }
+      reject(parseXhrError(xhr));
+    };
+    xhr.onerror = () =>
+      reject(
+        new ApiClientError({
+          code: 'NETWORK_ERROR',
+          message: 'Unable to reach the backend API server.',
+          statusCode: 0,
+        }),
+      );
+    xhr.onabort = () => reject(new DOMException('Upload aborted', 'AbortError'));
+    options.signal?.addEventListener('abort', () => xhr.abort());
+    const form = new FormData();
+    form.append('file', file, file.name);
+    xhr.send(form);
+  });
+}
+
+/** Normalize any thrown value into a displayable error shape. */
+export function toErrorShape(err: unknown): { code: string; message: string; statusCode: number } {
+  if (err instanceof ApiClientError) {
+    return { code: err.code, message: err.message, statusCode: err.statusCode };
+  }
+  return { code: 'UNKNOWN_ERROR', message: 'An unexpected error occurred.', statusCode: 0 };
 }
