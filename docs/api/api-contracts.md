@@ -58,7 +58,7 @@ Readiness probe verifying SQLite connectivity and `UPLOAD_DIR` / `DUCKDB_DIR` st
 
 ## 3. Dataset Endpoints (`/api/v1/datasets`) — Implemented (Phase 2, CSV-only)
 
-> **Phase 2 scope:** CSV uploads only (see [ADR-0006](../decisions/0006-csv-only-phase-2-ingestion.md)). Parquet is deferred. Sample-row previews are not part of the Phase 2 response; profiling returns schema metadata and summary statistics.
+> **Phase 2 scope:** CSV uploads only (see [ADR-0006](../decisions/0006-csv-only-phase-2-ingestion.md)). Parquet is deferred. Dataset detail returns schema metadata and summary statistics only; bounded sample rows are served separately by `GET /api/v1/datasets/{dataset_id}/sample`.
 
 ### Shared Dataset Schemas
 
@@ -210,6 +210,21 @@ Return schema metadata for one dataset.
 
 ### `GET /api/v1/datasets/{dataset_id}/profile`
 Return dataset metadata and its computed profile (`dataset_id`, `filename`, `row_count`, `column_count`, `profile`).
+
+### `GET /api/v1/datasets/{dataset_id}/sample`
+Return the first rows of a dataset through the read-only DuckDB runner (used by the Datasets page preview).
+- **Query:** `limit` (integer, `1`–`20`, default `10`); the effective limit is also capped by `MAX_PREVIEW_ROWS`.
+- **Response `200 OK`:**
+  ```json
+  {
+    "dataset_id": "...",
+    "columns": ["order_id", "region", "amount"],
+    "rows": [{ "order_id": 1, "region": "West", "amount": 10.0 }],
+    "row_count": 1,
+    "truncated": false
+  }
+  ```
+- **Errors:** `404 DATASET_NOT_FOUND`, `422 VALIDATION_ERROR` (limit out of range or malformed ID), `504 QUERY_TIMEOUT`.
 
 ### `POST /api/v1/datasets/{dataset_id}/analyze`
 Run a direct structured analytics operation without the LLM.

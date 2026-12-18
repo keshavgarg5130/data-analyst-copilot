@@ -1,14 +1,45 @@
-import { Sparkles, User } from 'lucide-react';
+import { Check, Pin, Sparkles, User } from 'lucide-react';
+import { useState } from 'react';
 
 import type { ChatMessage } from '../../api/types';
+import type { ChartSpec } from '../../api/workspaceTypes';
 import { ChartCard } from '../../components/charts/ChartCard';
 import { formatDateTime } from '../../utils/format';
+import { chartSpecFromMessage } from '../charts/copilotChartSpec';
 import { ResultTable } from './ResultTable';
 import { ToolActivity } from './ToolActivity';
 
 interface ChatMessageItemProps {
   message: ChatMessage;
   onUseSql?: (sql: string) => void;
+  /** When set, charts that can be reproduced from their tool call get a pin action. */
+  onPinChart?: (datasetId: string, spec: ChartSpec) => void;
+}
+
+function PinChartAction({
+  message,
+  onPinChart,
+}: {
+  message: ChatMessage;
+  onPinChart: (datasetId: string, spec: ChartSpec) => void;
+}) {
+  const [pinned, setPinned] = useState(false);
+  const source = chartSpecFromMessage(message);
+  if (!source) return null;
+  return (
+    <button
+      type="button"
+      disabled={pinned}
+      onClick={() => {
+        onPinChart(source.datasetId, source.spec);
+        setPinned(true);
+      }}
+      className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 px-2.5 py-1 text-xs text-slate-300 transition hover:border-slate-600 hover:bg-slate-800 disabled:cursor-default disabled:border-emerald-500/30 disabled:text-emerald-300 disabled:hover:bg-transparent"
+    >
+      {pinned ? <Check className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+      {pinned ? 'Pinned to Charts & Analytics' : 'Pin to Charts & Analytics'}
+    </button>
+  );
 }
 
 function renderNotes(title: string, notes?: string[] | null) {
@@ -29,7 +60,7 @@ function renderNotes(title: string, notes?: string[] | null) {
   );
 }
 
-export function ChatMessageItem({ message, onUseSql }: ChatMessageItemProps) {
+export function ChatMessageItem({ message, onUseSql, onPinChart }: ChatMessageItemProps) {
   const isUser = message.role === 'user';
 
   if (isUser) {
@@ -71,10 +102,13 @@ export function ChatMessageItem({ message, onUseSql }: ChatMessageItemProps) {
         {message.table_data ? <ResultTable table={message.table_data} /> : null}
 
         {message.chart_data ? (
-          <ChartCard
-            title={message.chart_data.title ?? 'Analysis chart'}
-            chartData={message.chart_data}
-          />
+          <div className="space-y-2">
+            <ChartCard
+              title={message.chart_data.title ?? 'Analysis chart'}
+              chartData={message.chart_data}
+            />
+            {onPinChart ? <PinChartAction message={message} onPinChart={onPinChart} /> : null}
+          </div>
         ) : null}
 
         {renderNotes('Assumptions', message.assumptions)}

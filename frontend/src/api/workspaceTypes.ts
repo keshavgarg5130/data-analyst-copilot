@@ -5,6 +5,13 @@ export type ChartType = 'bar' | 'line' | 'pie' | 'scatter' | 'histogram';
 export type Aggregation = 'count' | 'sum' | 'avg' | 'min' | 'max' | 'median';
 export type DateGrain = 'day' | 'week' | 'month' | 'quarter' | 'year';
 
+/** Mirrors backend `FilterCondition`: a predicate the backend binds as a parameter. */
+export interface ChartFilter {
+  column: string;
+  operator: '=' | '!=' | '>' | '>=' | '<' | '<=' | 'contains' | 'not_contains' | 'is_null' | 'is_not_null';
+  value?: string | number | boolean | null;
+}
+
 /** Mirrors backend `GenerateChartDataRequest` (POST /datasets/{id}/analyze, type "chart"). */
 export interface ChartSpec {
   chart_type: ChartType;
@@ -16,6 +23,8 @@ export interface ChartSpec {
   limit?: number;
   bins?: number;
   sort?: 'asc' | 'desc' | 'none';
+  /** Set on specs taken from Copilot tool calls; the chart builder does not create filters. */
+  filters?: ChartFilter[];
 }
 
 /** Chart computed by the backend plus the spec that produced it (needed for pinning). */

@@ -315,3 +315,32 @@ def test_dataset_analysis_validation_errors(client: TestClient, test_settings: S
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "INCOMPATIBLE_COLUMN_TYPE"
     assert str(test_settings.duckdb_dir) not in response.text
+
+
+def test_dataset_sample_endpoint_returns_bounded_rows(client: TestClient) -> None:
+    dataset_id = _create_dataset(client)
+
+    response = client.get(f"/api/v1/datasets/{dataset_id}/sample", params={"limit": 3})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["dataset_id"] == dataset_id
+    assert body["columns"] == ["order_id", "region", "amount", "order_date", "status"]
+    assert body["row_count"] == 3
+    assert len(body["rows"]) == 3
+    assert body["rows"][0]["region"] == "West"
+
+    default_response = client.get(f"/api/v1/datasets/{dataset_id}/sample")
+    assert default_response.status_code == 200
+    assert default_response.json()["row_count"] == 7
+
+
+def test_dataset_sample_endpoint_validates_limit_and_dataset(client: TestClient) -> None:
+    dataset_id = _create_dataset(client)
+
+    too_many = client.get(f"/api/v1/datasets/{dataset_id}/sample", params={"limit": 21})
+    assert too_many.status_code == 422
+    assert too_many.json()["error"]["code"] == "VALIDATION_ERROR"
+
+    missing = client.get("/api/v1/datasets/00000000-0000-0000-0000-000000000000/sample")
+    assert missing.status_code == 404
+    assert missing.json()["error"]["code"] == "DATASET_NOT_FOUND"

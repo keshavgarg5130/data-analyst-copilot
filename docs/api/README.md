@@ -35,7 +35,7 @@ Endpoint details will be documented here as each module is implemented via [.age
 | :--- | :--- | :--- |
 | Health & Readiness | `/api/v1/health`, `/health`, `/ready` | Implemented & Verified (Phase 1) |
 | Datasets (upload, list, detail, delete) | `/api/v1/datasets` | Implemented & Verified (Phase 2, CSV-only) |
-| Dataset Analytics Helpers | `/api/v1/datasets/{dataset_id}/(schema|profile|analyze)` | Implemented & Verified (Phase 3) |
+| Dataset Analytics Helpers | `/api/v1/datasets/{dataset_id}/(schema|profile|sample|analyze)` | Implemented & Verified (Phase 3; `sample` added 2026-12-18) |
 | Analysis Sessions & History | `/api/v1/sessions` | Implemented & Verified offline (Phase 3) |
 | Copilot Messages & Direct SQL | `/api/v1/sessions/{session_id}/(messages|sql)` | Implemented & Verified offline (Phase 3); live Gemini single-dataset turn verified 2026-12-18 |
 | System (non-secret config) | `/api/v1/system` | Implemented & Verified |

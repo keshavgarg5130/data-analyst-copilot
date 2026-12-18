@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Multi-page workspace merged on top of Phase 3 ([ADR-0008](docs/decisions/0008-multi-page-workspace-on-phase-3.md)): routed Overview, AI Copilot, Datasets, Charts & Analytics, Data Quality and Settings pages; multi-file CSV upload with progress/retry; workspace dataset selection (cap 10) that seeds new Copilot sessions; suggested/pinned charts and chart builder over the analyze endpoint; data quality report from profile + IQR outliers; `GET /api/v1/system`.
 
+- `GET /api/v1/datasets/{dataset_id}/sample` (limit 1–20, capped by `MAX_PREVIEW_ROWS`) and a sample-rows preview under the dataset profile on the Datasets page.
+- "Pin to Charts & Analytics" on Copilot charts: the chart spec (including filters) is rebuilt from the persisted `generate_chart_data` arguments and re-computed by the backend on the Charts page, labelled "From AI Copilot".
+- "Use workspace selection" in the Copilot session context: applies the workspace dataset selection to the open session via `PATCH /sessions/{id}`, keeping the conversation.
+
 ### Fixed
 - Date-grain buckets cast to `DATE` so aggregate/chart results are consistent across DuckDB versions.
 - mypy configuration no longer pins `python_version = "3.9"` (installed dependencies use 3.10+ syntax).

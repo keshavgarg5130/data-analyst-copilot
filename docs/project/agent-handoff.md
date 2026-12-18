@@ -69,7 +69,6 @@ See [docs/architecture/overview.md](../architecture/overview.md), [backend-archi
 
 ### Deferred Scope
 - **Parquet ingestion:** rejected with `415 UNSUPPORTED_MEDIA_TYPE`; see [ADR-0006](../decisions/0006-csv-only-phase-2-ingestion.md).
-- **Dataset sample-row preview UI:** dataset detail returns schema + profile only; bounded sample rows exist via tool/analytics helpers.
 - **Separate query-execution audit table/log:** `query_executions` deferred; assistant messages embed bounded tool/table/chart artifacts and direct `/sql` is stateless.
 - **Alembic migrations:** tables created via SQLAlchemy `create_all`; introduce Alembic before non-trivial schema changes.
 - **Live Gemini verification:** requires `GEMINI_API_KEY`; not executed in this environment.
@@ -82,10 +81,10 @@ See [docs/architecture/overview.md](../architecture/overview.md), [backend-archi
 
 | Item | Command / Method | Observed Result |
 | :--- | :--- | :--- |
-| Backend unit & integration tests | `./scripts/verify.sh` (runs `backend/.venv/bin/pytest`) | `136 passed` (2026-12-18 merge; Python 3.14 venv; dependency deprecation warnings only) |
+| Backend unit & integration tests | `./scripts/verify.sh` (runs `backend/.venv/bin/pytest`) | `138 passed` (2026-12-18 workspace follow-up; Python 3.14 venv; dependency deprecation warnings only) |
 | Backend lint & typecheck | `ruff check app tests` & `mypy app` via `./scripts/verify.sh` | `All checks passed!`, `Success: no issues found in 54 source files` |
-| Frontend Vitest tests | `cd frontend && npm test` via `./scripts/verify.sh` | `9` test files, `57` tests passed (phase 3: `sessions.test.ts` 2, `client.test.ts` 4, `AnalysisWorkspace.test.tsx` 11; workspace: navigation, datasetSelection, upload, charts, quality, copilot) |
-| Frontend typecheck & production build | `npm run typecheck && npm run build` via `./scripts/verify.sh` | Passed (`vite build` built in `1.19s`; `663.71 kB` JS chunk warning) |
+| Frontend Vitest tests | `cd frontend && npm test` via `./scripts/verify.sh` | `12` test files, `64` tests passed (phase 3: `sessions.test.ts` 2, `client.test.ts` 4, `AnalysisWorkspace.test.tsx` 11; workspace: navigation, datasetSelection, upload, charts, quality, copilot, copilotCharts, datasetPreview, `copilotChartSpec.test.ts`) |
+| Frontend typecheck & production build | `npm run typecheck && npm run build` via `./scripts/verify.sh` | Passed (2026-12-18 workspace follow-up) |
 | Full verification script | `./scripts/verify.sh` | Exited `0` (`All verification checks passed.`) |
 | Temp-environment backend API smoke | Started `uvicorn` on `127.0.0.1:8124` with temp SQLite/`UPLOAD_DIR`/`DUCKDB_DIR`, empty `GEMINI_API_KEY`; curl workflow | `/ready` OK; CSV upload + `/schema` OK; session create OK; direct SQL returned West `30.5` then East `20.0`; `DROP TABLE` returned `422 UNSAFE_QUERY`; `/messages` without key returned `501 AI_PROVIDER_NOT_CONFIGURED`; session and dataset deletes returned `204` |
 | Live Gemini calls | Requires `GEMINI_API_KEY` | **Unverified** (`GeminiProvider` covered by mocked SDK/offline tests only) |
@@ -105,7 +104,7 @@ See [docs/project/feature-status.md](feature-status.md).
 
 - **Live Gemini verification:** set `GEMINI_API_KEY` and run a real Copilot turn; verify SDK behavior/retries and model/tool calling against the configured model.
 - **Docker verification:** `docker compose up --build` not yet executed.
-- **Phase 2/3 deferred scope:** Parquet ingestion, dataset sample-row preview UI, Alembic migrations, separate `query_executions` audit table/log.
+- **Phase 2/3 deferred scope:** Parquet ingestion, Alembic migrations, separate `query_executions` audit table/log.
 - **Phase 4 (Hardening & Export):** `FR-09` CSV/JSON export, release checks, optional observability/rate-limit hardening.
 
 ---
@@ -208,6 +207,8 @@ Before ending a session, every agent must:
 ---
 
 ## Handoff History
+
+- **2026-12-18 (workspace brief follow-up):** Checked the multi-page workspace against the multi-CSV / redesign / Charts & Analytics brief and filled the remaining gaps. Backend: `GET /api/v1/datasets/{id}/sample` (`DatasetSampleResponse`, limit 1–20, reuses `AnalyticsService.get_sample_rows`) + 2 integration tests. Frontend: `datasetsApi.sample`, `DatasetSamplePreview` under the profile on the Datasets page (`ResultTable` gained an optional `label`); `features/charts/copilotChartSpec.ts` rebuilds a Copilot chart's spec from its persisted `generate_chart_data` arguments so `ChatMessageItem` can pin it (`AnalysisWorkspace`/`CopilotPage` `onPinChart`; `PinnedChart.source`, "From AI Copilot" badge; `ChartSpec.filters`); "Use workspace selection" applies the workspace selection to the open session via `PATCH` without losing history. New tests: `tests/copilotCharts.test.tsx` (3), `tests/datasetPreview.test.tsx` (2), `src/features/charts/copilotChartSpec.test.ts` (2). An uncommitted phase 3 shell restyle (which removed `DatasetTable.tsx` and broke the build) was set aside in `git stash` (`stash@{0}`) at the user's request; the multi-page design takes priority. `./scripts/verify.sh` passed: backend 138 passed, ruff/mypy clean (54 files); frontend 12 files / 64 tests, typecheck + build.
 
 - **2026-12-18 (merge `phase3` + multi-page workspace):** Merged `origin/phase3` into `main` with phase 3 code taking priority ([ADR-0008](../decisions/0008-multi-page-workspace-on-phase-3.md)). Removed the workspace branch's duplicate backend (sessions/SQL sandbox/charts/quality); added `GET /api/v1/system`; cast date-grain buckets to DATE (fixed 2 phase 3 tests on DuckDB 1.5.6); removed mypy `python_version` pin. Frontend: six routed pages; Copilot page = phase 3 `AnalysisWorkspace` with `defaultDatasetIds` from the workspace selection; Charts/Quality use the phase 3 analyze endpoint. `./scripts/verify.sh` passed: backend 136 passed, ruff/mypy clean; frontend 9 files / 57 tests, typecheck + build. Live Gemini: single-dataset question answered correctly (tools: schema → aggregate → chart); cross-dataset join question hit the step limit (ADR-0007 single-dataset SQL).
 

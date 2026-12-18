@@ -157,6 +157,16 @@ class DatasetSchemaResponse(BaseModel):
     columns: list[DatasetColumn]
 
 
+class DatasetSampleResponse(BaseModel):
+    """Bounded preview of the first rows of one dataset."""
+
+    dataset_id: str
+    columns: list[str]
+    rows: list[dict[str, Any]]
+    row_count: int
+    truncated: bool
+
+
 class DatasetProfileResponse(BaseModel):
     """Profile response for one dataset."""
 

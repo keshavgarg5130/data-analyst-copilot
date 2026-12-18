@@ -13,7 +13,7 @@ import { useSystemInfo } from '../hooks/useSystemInfo';
  * context can then be edited inside the Copilot.
  */
 export function CopilotPage() {
-  const { selectedDatasets } = useWorkspace();
+  const { selectedDatasets, pinChart } = useWorkspace();
   const system = useSystemInfo();
   const aiDisabled = system.state.status === 'success' && !system.state.data.ai_enabled;
 
@@ -45,7 +45,10 @@ export function CopilotPage() {
         )}
       </div>
 
-      <AnalysisWorkspace defaultDatasetIds={selectedDatasets.map((d) => d.id)} />
+      <AnalysisWorkspace
+        defaultDatasetIds={selectedDatasets.map((d) => d.id)}
+        onPinChart={(datasetId, spec) => pinChart(datasetId, spec, 'copilot')}
+      />
     </div>
   );
 }

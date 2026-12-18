@@ -48,7 +48,11 @@ function PinnedChartView({ pinned, dataset }: { pinned: PinnedChart; dataset: Da
   if (state.status === 'error') {
     return <ErrorBanner title="Chart failed to load" code={state.error.code} message={state.error.message} onRetry={reload} />;
   }
-  return <ChartCard chart={state.data} datasetName={dataset.filename} onUnpin={() => unpinChart(pinned.id)} />;
+  const badge =
+    pinned.source === 'copilot' ? (
+      <span className="rounded border border-indigo-500/30 bg-indigo-500/10 px-1.5 py-0.5 text-[11px] text-indigo-200">From AI Copilot</span>
+    ) : undefined;
+  return <ChartCard chart={state.data} datasetName={dataset.filename} badge={badge} onUnpin={() => unpinChart(pinned.id)} />;
 }
 
 /** Plan charts from the stored profile, then compute each one on the backend. */
@@ -96,7 +100,7 @@ function SuggestedCharts({ dataset }: { dataset: DatasetSummary }) {
       ) : (
         <div className={GRID}>
           {state.data.map((c, i) => (
-            <ChartCard key={`${c.spec.title}-${i}`} chart={c.data} datasetName={c.datasetName} rationale={c.rationale} onPin={() => pinChart(dataset.id, c.spec)} />
+            <ChartCard key={`${c.spec.title}-${i}`} chart={c.data} datasetName={c.datasetName} rationale={c.rationale} onPin={() => pinChart(dataset.id, c.spec, 'suggestion')} />
           ))}
         </div>
       )}
@@ -148,7 +152,7 @@ export function ChartsPage() {
         />
       ) : (
         <>
-          <ChartBuilder datasets={datasets.data} defaultDatasetId={activeId} onCreate={pinChart} />
+          <ChartBuilder datasets={datasets.data} defaultDatasetId={activeId} onCreate={(datasetId, spec) => pinChart(datasetId, spec, 'builder')} />
 
           <section aria-label="Pinned charts" className="space-y-3">
             <h2 className="text-sm font-semibold text-slate-100">Pinned charts</h2>

@@ -6,6 +6,8 @@ import { formatNumber } from '../../utils/format';
 
 interface ResultTableProps {
   table: TableData;
+  /** Heading shown above the table; defaults to "Results". */
+  label?: string;
 }
 
 function formatCellValue(value: JsonValue | undefined): string {
@@ -21,13 +23,13 @@ function formatCellValue(value: JsonValue | undefined): string {
   return JSON.stringify(value);
 }
 
-export function ResultTable({ table }: ResultTableProps) {
+export function ResultTable({ table, label = 'Results' }: ResultTableProps) {
   return (
     <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/60 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">
           <Table2 className="h-3.5 w-3.5 text-indigo-400" />
-          Results
+          {label}
         </span>
         <div className="flex items-center gap-2">
           <StatusBadge tone="neutral">

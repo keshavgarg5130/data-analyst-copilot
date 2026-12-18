@@ -9,7 +9,8 @@
 ## Known Limitations (Implemented Scope)
 
 - **CSV-Only Uploads (Phase 2):** Parquet uploads are currently rejected with `415 UNSUPPORTED_MEDIA_TYPE`; CSV-only ingestion was recorded in [ADR-0006](../decisions/0006-csv-only-phase-2-ingestion.md). Requirements `FR-01` and API docs describe the broader target scope.
-- **No Dataset Sample-Row Preview UI (Phase 2):** Dataset detail returns schema metadata and profiling statistics; bounded `get_sample_rows` and analytics helper APIs exist for Copilot but the dataset page preview UI is deferred.
+- ~~**No Dataset Sample-Row Preview UI (Phase 2):**~~ Resolved 2026-12-18: the Datasets page shows the first 10 rows via `GET /api/v1/datasets/{id}/sample`.
+- **Copilot charts with truncated tool arguments cannot be pinned:** pinning rebuilds the chart spec from the persisted `generate_chart_data` arguments; when those were bounded by `MAX_TOOL_OUTPUT_CHARS` (stored as `_truncated`), no pin action is offered rather than pinning an approximate chart.
 - **No Separate Query Execution Audit Table (Phase 3):** Assistant messages persist tool calls/results/artifacts, but direct `/sql` executions are not separately logged/persisted; the planned `query_executions` table is deferred.
 - **Live Gemini Unverified (Phase 3):** Automated tests use `FakeLLMProvider`/mocked SDK and require no key. Without `GEMINI_API_KEY`, Copilot message requests fail explicitly with `501 AI_PROVIDER_NOT_CONFIGURED`. Live provider calls have not been verified.
 - **Snapshotted Session Dataset Context:** Session dataset IDs are validated on create/update, but deleting a dataset does not currently remove its ID from existing session context; missing datasets then surface `DATASET_NOT_FOUND`/authorization errors during tool or SQL use.

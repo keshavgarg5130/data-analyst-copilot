@@ -27,7 +27,7 @@ Focuses on fast, pure logic and security invariants:
 
 Tests end-to-end FastAPI behavior via `TestClient` / `httpx.AsyncClient` using `tmp_path` for SQLite DB, `UPLOAD_DIR`, and `DUCKDB_DIR`, plus FastAPI dependency override for `FakeLLMProvider`:
 - **Operational Probes:** `/health` returns `200`; `/ready` checks SQLite/DuckDB/storage readiness.
-- **Dataset Lifecycle (Implemented Phase 2):** Upload CSV -> inspect schema/profile -> list with pagination -> delete -> assert `404` on subsequent GET and verify uploaded file & DuckDB table are removed. Dataset detail does not expose sample rows (sample-row preview UI deferred).
+- **Dataset Lifecycle (Implemented Phase 2):** Upload CSV -> inspect schema/profile -> list with pagination -> delete -> assert `404` on subsequent GET and verify uploaded file & DuckDB table are removed. Dataset detail does not expose sample rows; `GET /datasets/{id}/sample` is covered separately in `test_analytics_api.py`.
 - **Session & Copilot Flow (Implemented, Mocked AI):** Create/update/list/delete sessions -> submit NL question with overridden `FakeLLMProvider` -> verify `analysis_sessions`/`chat_messages` persistence with tool calls/results/table/chart artifacts -> verify DuckDB result rows and truncation flag (`MAX_QUERY_ROWS`) -> run direct `/sql` endpoint scoped to authorized session datasets -> verify standard error envelopes on invalid/unsafe SQL, session errors, and missing `GEMINI_API_KEY` (`501 AI_PROVIDER_NOT_CONFIGURED`). A separate `query_executions` audit table is not implemented yet.
 - **Dataset Analytics Helpers (Implemented):** `/schema`, `/profile`, and `/analyze` success/error paths with real ephemeral DuckDB storage.
 

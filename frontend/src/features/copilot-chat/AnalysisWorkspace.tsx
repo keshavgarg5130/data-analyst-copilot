@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { Database, Loader2, MessageSquareCode, Send, Sparkles } from 'lucide-react';
 
 import type { ApiClientErrorShape } from '../../api/types';
+import type { ChartSpec } from '../../api/workspaceTypes';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorBanner } from '../../components/ui/ErrorBanner';
 import { Panel } from '../../components/ui/Panel';
@@ -37,9 +38,14 @@ interface AnalysisWorkspaceProps {
    * empty, the original behavior applies: attach the only dataset if exactly one exists.
    */
   defaultDatasetIds?: string[];
+  /** Pin a reproducible Copilot chart to the Charts & Analytics dashboard. */
+  onPinChart?: (datasetId: string, spec: ChartSpec) => void;
 }
 
-export function AnalysisWorkspace({ defaultDatasetIds: preferredDatasetIds = [] }: AnalysisWorkspaceProps = {}) {
+export function AnalysisWorkspace({
+  defaultDatasetIds: preferredDatasetIds = [],
+  onPinChart,
+}: AnalysisWorkspaceProps = {}) {
   const datasets = useDatasets();
   const sessions = useCopilotSessions();
 
@@ -154,6 +160,21 @@ export function AnalysisWorkspace({ defaultDatasetIds: preferredDatasetIds = [] 
       ? Array.from(new Set([...detail.dataset_ids, datasetId]))
       : detail.dataset_ids.filter((id) => id !== datasetId);
     await sessions.updateSessionContext(next);
+  };
+
+  // The workspace selection differs from this session's context (order-insensitive).
+  const workspaceSelectionDiffers =
+    detail !== null &&
+    preferredDatasetIds.length > 0 &&
+    (preferredDatasetIds.length !== detail.dataset_ids.length ||
+      preferredDatasetIds.some((id) => !detail.dataset_ids.includes(id)));
+
+  const applyWorkspaceSelection = async () => {
+    if (!detail || sessions.updatingSession) {
+      return;
+    }
+    // PATCHes the session context in place, so the conversation history is kept.
+    await sessions.updateSessionContext(preferredDatasetIds);
   };
 
   const handleUseSql = useCallback(
@@ -286,7 +307,12 @@ export function AnalysisWorkspace({ defaultDatasetIds: preferredDatasetIds = [] 
         ) : null}
 
         {messages.map((message) => (
-          <ChatMessageItem key={message.id} message={message} onUseSql={handleUseSql} />
+          <ChatMessageItem
+            key={message.id}
+            message={message}
+            onUseSql={handleUseSql}
+            onPinChart={onPinChart}
+          />
         ))}
 
         {sessions.sending && sessions.pendingContent ? (
@@ -355,10 +381,22 @@ export function AnalysisWorkspace({ defaultDatasetIds: preferredDatasetIds = [] 
               </div>
 
               <div className="mt-3">
-                <p className="mb-2 inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">
-                  <Database className="h-3.5 w-3.5 text-indigo-400" />
-                  Dataset context
-                </p>
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <p className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">
+                    <Database className="h-3.5 w-3.5 text-indigo-400" />
+                    Dataset context
+                  </p>
+                  {workspaceSelectionDiffers ? (
+                    <button
+                      type="button"
+                      onClick={() => void applyWorkspaceSelection()}
+                      disabled={sessions.updatingSession}
+                      className="rounded-md border border-slate-700 px-2 py-0.5 text-[11px] text-slate-300 transition hover:border-slate-600 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      Use workspace selection ({preferredDatasetIds.length})
+                    </button>
+                  ) : null}
+                </div>
                 {datasets.listState.status === 'loading' ? (
                   <p role="status" className="text-xs text-slate-400">
                     Loading datasets...

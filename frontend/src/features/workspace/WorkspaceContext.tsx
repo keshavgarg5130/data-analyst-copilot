@@ -20,7 +20,11 @@ export interface PinnedChart {
   datasetId: string;
   spec: ChartSpec;
   createdAt: string;
+  /** Where the chart was pinned from; absent for pins made before this field existed. */
+  source?: PinSource;
 }
+
+export type PinSource = 'suggestion' | 'builder' | 'copilot';
 
 /** Must match the backend limit on session `dataset_ids` (schemas/session.py). */
 export const MAX_SELECTED_DATASETS = 10;
@@ -46,7 +50,7 @@ export interface WorkspaceContextValue {
   clearSelection: () => void;
   setActive: (id: string) => void;
   pinnedCharts: PinnedChart[];
-  pinChart: (datasetId: string, spec: ChartSpec) => void;
+  pinChart: (datasetId: string, spec: ChartSpec, source?: PinSource) => void;
   unpinChart: (id: string) => void;
   resetWorkspace: () => void;
 }
@@ -227,9 +231,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     [applySelection],
   );
 
-  const pinChart = useCallback((datasetId: string, spec: ChartSpec) => {
+  const pinChart = useCallback((datasetId: string, spec: ChartSpec, source?: PinSource) => {
     setPinnedCharts((prev) => {
-      const next = [{ id: newId(), datasetId, spec, createdAt: new Date().toISOString() }, ...prev];
+      const pin: PinnedChart = { id: newId(), datasetId, spec, createdAt: new Date().toISOString() };
+      if (source) pin.source = source;
+      const next = [pin, ...prev];
       writeJson(PINNED_CHARTS_KEY, next);
       return next;
     });

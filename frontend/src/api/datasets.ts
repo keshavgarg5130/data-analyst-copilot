@@ -1,5 +1,5 @@
 import { apiRequest } from './client';
-import type { DatasetDetail, DatasetListResponse } from './types';
+import type { DatasetDetail, DatasetListResponse, TableData } from './types';
 
 export function listDatasets(signal?: AbortSignal): Promise<DatasetListResponse> {
   return apiRequest<DatasetListResponse>('/api/v1/datasets', { signal });
@@ -28,9 +28,22 @@ export function deleteDataset(datasetId: string, signal?: AbortSignal): Promise<
   });
 }
 
+/** Bounded first-rows preview (`GET /datasets/{id}/sample`, limit 1–20). */
+export function fetchDatasetSample(
+  datasetId: string,
+  limit = 10,
+  signal?: AbortSignal,
+): Promise<TableData> {
+  return apiRequest<TableData>(
+    `/api/v1/datasets/${encodeURIComponent(datasetId)}/sample?limit=${limit}`,
+    { signal },
+  );
+}
+
 export const datasetsApi = {
   list: listDatasets,
   upload: uploadDataset,
   get: fetchDataset,
   delete: deleteDataset,
+  sample: fetchDatasetSample,
 };

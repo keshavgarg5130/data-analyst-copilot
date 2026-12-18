@@ -57,7 +57,7 @@ frontend/
 
 ## 2. Pages, Features & Component Rules
 
-- **Routing (`src/App.tsx`, [ADR-0008](../decisions/0008-multi-page-workspace-on-phase-3.md)):** `react-router-dom` routes inside `features/layout/AppShell` (sidebar + header): `/` Overview, `/copilot` AI Copilot (phase 3 `AnalysisWorkspace`), `/datasets` (multi-upload, selection table, profile via `DatasetProfileView`), `/charts` (suggestions, builder, pinned charts), `/quality`, `/settings`, plus a not-found route.
+- **Routing (`src/App.tsx`, [ADR-0008](../decisions/0008-multi-page-workspace-on-phase-3.md)):** `react-router-dom` routes inside `features/layout/AppShell` (sidebar + header): `/` Overview, `/copilot` AI Copilot (phase 3 `AnalysisWorkspace`), `/datasets` (multi-upload, selection table, profile via `DatasetProfileView` plus `DatasetSamplePreview` from `GET /datasets/{id}/sample`), `/charts` (suggestions, builder, pinned charts including charts pinned from Copilot answers via `features/charts/copilotChartSpec.ts`), `/quality`, `/settings`, plus a not-found route.
 - **Pages (`src/pages/`):** Compose feature modules and define high-level layout—pages contain minimal state logic.
 - **Feature Modules (`src/features/<feature>/`):** Encapsulate feature-specific components, custom hooks (e.g., `useDatasets.ts`, `useCopilotSessions.ts`), and co-located `*.test.tsx` tests.
 - **Presentational Components (`src/components/` & leaf components):** Accept explicit typed props, avoid direct API calls, and handle rendering cleanly for `loading`, `empty`, `error`, and `success` states.
