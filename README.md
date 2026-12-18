@@ -125,3 +125,26 @@ scripts/        dev.sh (run both servers), verify.sh (all checks)
 ```
 
 This repository is also set up for AI coding agents: see [AGENTS.md](AGENTS.md) (canonical engineering spec) and the adapters [CLAUDE.md](CLAUDE.md), [GEMINI.md](GEMINI.md).
+
+## Google drive link for the screen recording working of app
+https://drive.google.com/file/d/1D3RR_XZHNm7dMwdsU9kNYz-L3gIKR9BV/view?usp=sharing
+
+https://github.com/user-attachments/assets/b07884d1-dc1c-4f91-8726-b54486a59367
+<img width="1512" height="901" alt="Screenshot 2026-12-18 at 2 43 34 PM" src="https://github.com/user-attachments/assets/71b305ff-35a5-4b67-95e0-762e6d755289" />
+<img width="1512" height="901" alt="Screenshot 2026-12-18 at 2 43 28 PM" src="https://github.com/user-attachments/assets/cd8b2ed1-b02e-4dc8-8c13-ea2afcf340a1" />
+<img width="1512" height="901" alt="Screenshot 2026-12-18 at 2 43 26 PM" src="https://github.com/user-attachments/assets/97fea2aa-cc20-4113-b16b-ecf2436f2d24" />
+<img width="1512" height="901" alt="Screenshot 2026-12-18 at 2 43 21 PM" src="https://github.com/user-attachments/assets/323a2993-f45d-4152-ad11-a1a7c9f3031d" />
+<img width="1512" height="901" alt="Screenshot 2026-12-18 at 2 43 17 PM" src="https://github.com/user-attachments/assets/9a669292-cf1a-4528-bf7e-33993d65ae30" />
+<img width="1512" height="901" alt="Screenshot 2026-12-18 at 2 43 14 PM" src="https://github.com/user-attachments/assets/7038dd93-956d-4301-9c7c-2e084cfdb343" />
+<img width="1512" height="901" alt="Screenshot 2026-12-18 at 2 43 10 PM" src="https://github.com/user-attachments/assets/82f8c7bd-5ab7-462a-8353-f33e8c7ba91c" />
+<img width="1512" height="901" alt="Screenshot 2026-12-18 at 2 43 06 PM" src="https://github.com/user-attachments/assets/c712b5ca-2619-480b-a45b-fa067db262f0" />
+<img width="1512" height="901" alt="Screenshot 2026-12-18 at 2 43 03 PM" src="https://github.com/user-attachments/assets/18a1c115-762b-4281-9a48-4b01f7816c23" />
+<img width="1512" height="901" alt="Screenshot 2026-12-18 at 2 42 59 PM" src="https://github.com/user-attachments/assets/f03c5772-892b-4b7a-a87f-017df651f898" />
+<img width="1512" height="901" alt="Screenshot 2026-12-18 at 2 42 56 PM" src="https://github.com/user-attachments/assets/cfe3483e-bde4-4d46-bc0c-09172410f157" />
+<img width="1512" height="901" alt="Screenshot 2026-12-18 at 2 42 56 PM" src="https://github.com/user-attachments/assets/8209d916-f986-4f25-a8ed-82f2f5eca939" />
+<img width="1512" height="901" alt="Screenshot 2026-12-18 at 2 42 56 PM" src="https://github.com/user-attachments/assets/ad2b3f14-3683-43f6-9757-5158f34d07c5" />
+<img width="1512" height="901" alt="Screenshot 2026-12-18 at 2 42 51 PM" src="https://github.com/user-attachments/assets/d05965c1-390f-4873-abb2-ba1375a8e995" />
+<img width="1512" height="901" alt="Screenshot 2026-12-18 at 2 42 42 PM" src="https://github.com/user-attachments/assets/13a3adf8-6307-44c3-871d-a8cbb9aa5b0a" />
+
+
+
