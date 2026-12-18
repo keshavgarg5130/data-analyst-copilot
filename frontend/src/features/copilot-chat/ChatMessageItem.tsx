@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { ChatMessage } from '../../api/types';
 import type { ChartSpec } from '../../api/workspaceTypes';
 import { ChartCard } from '../../components/charts/ChartCard';
+import { Markdown } from '../../components/ui/Markdown';
 import { formatDateTime } from '../../utils/format';
 import { chartSpecFromMessage } from '../charts/copilotChartSpec';
 import { ResultTable } from './ResultTable';
@@ -74,7 +75,7 @@ export function ChatMessageItem({ message, onUseSql, onPinChart }: ChatMessageIt
             </span>
             <time dateTime={message.created_at}>{formatDateTime(message.created_at)}</time>
           </div>
-          <p className="whitespace-pre-wrap break-words leading-relaxed">{message.content}</p>
+          <p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed">{message.content}</p>
         </div>
       </article>
     );
@@ -85,13 +86,13 @@ export function ChatMessageItem({ message, onUseSql, onPinChart }: ChatMessageIt
       <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-indigo-500/30 bg-indigo-500/15 text-indigo-300">
         <Sparkles className="h-3.5 w-3.5" />
       </div>
-      <div className="min-w-0 flex-1 space-y-3 rounded-xl border border-slate-800 bg-slate-950/60 px-3.5 py-3 text-xs text-slate-200">
+      <div className="min-w-0 flex-1 space-y-3 rounded-xl border border-slate-800 bg-slate-900/50 px-4 py-3.5 text-xs text-slate-200">
         <div className="flex items-center justify-between gap-3 text-[11px] text-slate-400">
           <span className="font-medium text-slate-300">Copilot</span>
           <time dateTime={message.created_at}>{formatDateTime(message.created_at)}</time>
         </div>
 
-        <p className="whitespace-pre-wrap break-words leading-relaxed">{message.content}</p>
+        <Markdown content={message.content} onRunSql={onUseSql} />
 
         <ToolActivity
           toolCalls={message.tool_calls}

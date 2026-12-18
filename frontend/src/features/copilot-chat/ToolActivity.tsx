@@ -30,6 +30,7 @@ function extractSqlCalls(toolCalls?: ChatToolCall[] | null): SqlCall[] {
 export function ToolActivity({ toolCalls, toolResults, onUseSql }: ToolActivityProps) {
   const results = toolResults ?? [];
   const sqlCalls = extractSqlCalls(toolCalls);
+  const failedCount = results.filter((result) => result.status !== 'success').length;
   if (results.length === 0 && sqlCalls.length === 0) {
     return null;
   }
@@ -37,11 +38,18 @@ export function ToolActivity({ toolCalls, toolResults, onUseSql }: ToolActivityP
   return (
     <div className="space-y-2.5">
       {results.length > 0 ? (
-        <div>
-          <p className="mb-1.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">
-            Tool activity
-          </p>
-          <ul aria-label="Tool activity" className="space-y-1.5">
+        <details className="group rounded-lg border border-slate-800 bg-slate-950/40">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-[11px] text-slate-400 hover:text-slate-200">
+            <span className="font-medium uppercase tracking-wide">
+              Analysis steps · {results.length} tool call{results.length === 1 ? '' : 's'}
+            </span>
+            <span className="text-slate-500">
+              {failedCount > 0 ? `${failedCount} retried · ` : ''}
+              <span className="group-open:hidden">Show</span>
+              <span className="hidden group-open:inline">Hide</span>
+            </span>
+          </summary>
+          <ul aria-label="Tool activity" className="space-y-1.5 px-3 pb-3">
             {results.map((result, index) => {
               const isSuccess = result.status === 'success';
               return (
@@ -77,7 +85,7 @@ export function ToolActivity({ toolCalls, toolResults, onUseSql }: ToolActivityP
               );
             })}
           </ul>
-        </div>
+        </details>
       ) : null}
 
       {sqlCalls.length > 0 ? (

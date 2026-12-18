@@ -1,6 +1,7 @@
 import { Sparkles } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 
+import { useSystemInfo } from '../../hooks/useSystemInfo';
 import { useWorkspace } from '../workspace/WorkspaceContext';
 import { NAV_ITEMS } from './navigation';
 
@@ -11,6 +12,7 @@ interface SidebarProps {
 
 export function Sidebar({ open, onNavigate }: SidebarProps) {
   const { selectedIds, datasets } = useWorkspace();
+  const system = useSystemInfo();
   const total = datasets.status === 'success' ? datasets.data.length : null;
 
   return (
@@ -45,11 +47,24 @@ export function Sidebar({ open, onNavigate }: SidebarProps) {
         ))}
       </nav>
 
-      <div className="border-t border-slate-800 p-4 text-xs text-slate-400">
-        <p className="font-medium text-slate-300">Analysis context</p>
-        <p className="mt-1">
-          {selectedIds.length} of {total ?? '—'} dataset{total === 1 ? '' : 's'} selected
-        </p>
+      <div className="space-y-3 border-t border-slate-800 p-4 text-xs text-slate-400">
+        <div>
+          <p className="font-medium text-slate-300">Analysis context</p>
+          <p className="mt-1">
+            {selectedIds.length} of {total ?? '—'} dataset{total === 1 ? '' : 's'} selected
+          </p>
+        </div>
+        {system.state.status === 'success' ? (
+          <div className="flex items-center gap-2" data-testid="ai-status">
+            <span
+              aria-hidden="true"
+              className={`h-1.5 w-1.5 rounded-full ${system.state.data.ai_enabled ? 'bg-emerald-400' : 'bg-amber-400'}`}
+            />
+            <span className="truncate">
+              {system.state.data.ai_enabled ? system.state.data.llm_model : 'AI not configured'}
+            </span>
+          </div>
+        ) : null}
       </div>
     </aside>
   );

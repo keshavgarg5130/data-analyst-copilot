@@ -1,0 +1,774 @@
+order_id,order_date,customer_id,region,product,category,channel,quantity,unit_price,revenue
+10001,2025-01-18,C049,North,Wireless Mouse,Accessories,Online,1,28.21,28.21
+10002,2025-01-14,C055,East,Basic Webcam,Accessories,Online,3,47.58,142.74
+10003,2025-01-02,C002,South,Noise-Cancel Headset,Audio,Retail,1,204.89,204.89
+10004,2025-01-24,C059,North,Wireless Mouse,Accessories,Online,4,26.36,105.44
+10005,2025-01-06,C049,North,Standing Desk,Furniture,Online,3,551.7,1655.1
+10006,2025-01-28,C004,North,Wireless Mouse,Accessories,Partner,4,28.03,112.12
+10007,2025-01-06,C002,South,Laptop Pro 14,Electronics,Online,5,1334.47,6672.35
+10008,2025-01-06,C016,North,Noise-Cancel Headset,Audio,Online,2,206.04,412.08
+10009,2025-01-23,C059,North,Ergonomic Chair,Furniture,Partner,5,329.03,1645.15
+10010,2025-01-02,C060,North,Basic Webcam,Accessories,Retail,1,46.28,46.28
+10011,2025-01-28,C022,South,USB-C Hub,Accessories,Retail,3,57.55,172.65
+10012,2025-01-03,C001,North,Wireless Mouse,Accessories,Retail,3,29.8,89.4
+10013,2025-01-19,C033,South,Standing Desk,Furniture,Retail,1,,590.29
+10014,2025-01-19,C028,East,Noise-Cancel Headset,Audio,Retail,5,198.72,993.6
+10015,2025-01-05,C055,East,Standing Desk,Furniture,Retail,2,562.97,1125.94
+10016,2025-01-03,C005,North,USB-C Hub,Accessories,Online,1,61.32,61.32
+10017,2025-01-12,C028,East,Wireless Mouse,Accessories,Partner,4,27.25,109.0
+10018,2025-01-15,C050,North,USB-C Hub,Accessories,Partner,3,55.62,166.86
+10019,2025-01-04,C035,South,Laptop Pro 14,Electronics,Partner,1,1350.65,1350.65
+10020,2025-01-24,C002,South,Wireless Mouse,Accessories,Retail,1,29.97,29.97
+10021,2025-01-09,C004,North,Standing Desk,Furniture,Retail,2,596.09,1192.18
+10022,2025-01-14,C004,North,Laptop Pro 14,Electronics,Partner,2,1187.08,2374.16
+10023,2025-01-24,C001,North,USB-C Hub,Accessories,Online,3,55.42,166.26
+10024,2025-01-23,C035,South,Laptop Pro 14,Electronics,Partner,1,1190.9,1190.9
+10025,2025-01-10,C022,South,USB-C Hub,Accessories,Online,1,54.23,54.23
+10026,2025-01-07,C055,East,Laptop Pro 14,Electronics,Retail,2,1344.26,2688.52
+10027,2025-01-20,C032,West,USB-C Hub,Accessories,Retail,4,56.7,226.8
+10028,2025-01-26,C054,South,Standing Desk,Furniture,Partner,1,616.78,616.78
+10029,2025-01-14,C050,North,Laptop Pro 14,Electronics,Partner,4,1321.55,5286.2
+10030,2025-01-26,C049,North,Standing Desk,Furniture,Retail,6,563.07,3378.42
+10031,2025-01-15,C008,South,Laptop Pro 14,Electronics,Online,2,1328.21,2656.42
+10032,2025-01-22,C045,South,Standing Desk,Furniture,Online,1,559.13,559.13
+10033,2025-01-13,C005,North,Wireless Mouse,Accessories,Retail,4,28.89,115.56
+10034,2025-01-04,C047,North,USB-C Hub,Accessories,Partner,2,61.41,122.82
+10035,2025-01-26,C004,North,Ergonomic Chair,Furniture,Online,4,332.2,1328.8
+10036,2025-01-19,C027,South,Wireless Mouse,Accessories,Online,2,27.78,55.56
+10037,2025-01-24,C001,North,Noise-Cancel Headset,Audio,Partner,6,195.17,1171.02
+10038,2025-01-03,C038,North,Standing Desk,Furniture,Partner,3,571.83,1715.49
+10039,2025-01-17,C054,South,USB-C Hub,Accessories,Online,2,61.07,122.14
+10040,2025-01-18,C010,East,Noise-Cancel Headset,Audio,Online,2,199.91,399.82
+10041,2025-01-10,C011,North,Noise-Cancel Headset,Audio,Online,250,197.47,49367.5
+10042,2025-01-14,C046,North,Ergonomic Chair,Furniture,Retail,1,329.12,329.12
+10043,2025-01-16,C027,South,USB-C Hub,Accessories,Retail,1,54.99,54.99
+10044,2025-01-10,C057,North,4K Monitor,Electronics,Retail,3,448.47,1345.41
+10045,2025-01-10,C029,West,USB-C Hub,Accessories,Online,8,55.18,441.44
+10046,2025-01-16,C003,North,Laptop Pro 14,Electronics,Retail,5,1178.1,5890.5
+10047,2025-01-16,C041,North,Basic Webcam,Accessories,Online,2,49.22,98.44
+10048,2025-01-28,C003,North,Laptop Pro 14,Electronics,Retail,2,1343.03,2686.06
+10049,2025-01-15,C002,South,Noise-Cancel Headset,Audio,Online,2,199.87,399.74
+10050,2025-01-26,C004,North,Wireless Mouse,Accessories,Online,5,28.09,140.45
+10051,2025-01-24,C021,North,USB-C Hub,Accessories,Partner,6,58.52,351.12
+10052,2025-01-16,C012,East,Basic Webcam,Accessories,Online,2,49.57,99.14
+10053,2025-01-09,C039,East,Ergonomic Chair,Furniture,Online,3,346.91,1040.73
+10054,2025-01-11,C036,North,Standing Desk,Furniture,Partner,1,563.51,563.51
+10055,2025-01-03,C002,South,4K Monitor,Electronics,Online,2,451.68,903.36
+10056,2025-01-14,C005,North,Basic Webcam,Accessories,Online,5,45.62,228.1
+10057,2025-02-01,C041,North,Laptop Pro 14,Electronics,Partner,4,1243.22,4972.88
+10058,2025-02-27,C005,North,Noise-Cancel Headset,Audio,Online,1,204.58,204.58
+10059,2025-02-13,C039,East,Standing Desk,Furniture,Online,2,582.73,1165.46
+10060,2025-02-27,C033,South,Noise-Cancel Headset,Audio,Online,2,200.72,401.44
+10061,2025-02-03,C002,South,Laptop Pro 14,Electronics,Retail,3,1298.29,3894.87
+10062,2025-02-11,C002,South,Basic Webcam,Accessories,Online,1,46.01,46.01
+10063,2025-02-27,C005,North,Noise-Cancel Headset,Audio,Online,2,191.68,383.36
+10064,2025-02-12,C001,North,Laptop Pro 14,Electronics,Online,6,1363.93,8183.58
+10065,2025-02-01,C001,North,Laptop Pro 14,Electronics,Retail,3,1207.95,3623.85
+10066,2025-02-07,C004,North,Basic Webcam,Accessories,Online,1,48.25,48.25
+10067,2025-02-04,C004,North,USB-C Hub,Accessories,Retail,4,59.72,238.88
+10068,2025-02-01,C003,North,Ergonomic Chair,Furniture,Partner,4,319.76,1279.04
+10069,2025-02-23,C024,South,Noise-Cancel Headset,Audio,Partner,1,181.37,181.37
+10070,2025-02-20,C004,North,Ergonomic Chair,Furniture,Partner,4,358.61,1434.44
+10071,2025-02-17,C043,East,Laptop Pro 14,Electronics,Retail,2,1241.31,2482.62
+10072,2025-02-04,C001,North,Noise-Cancel Headset,Audio,Online,4,203.65,814.6
+10073,2025-02-09,C006,West,Basic Webcam,Accessories,Retail,1,51.2,51.2
+10074,2025-02-19,C054,South,Basic Webcam,Accessories,Online,3,50.17,150.51
+10075,2025-02-19,C048,East,Wireless Mouse,Accessories,Retail,3,29.36,88.08
+10076,2025-02-11,C008,South,Laptop Pro 14,Electronics,Online,3,1265.42,3796.26
+10077,2025-02-09,C004,North,Ergonomic Chair,Furniture,Retail,1,350.81,350.81
+10078,2025-02-24,C019,East,Standing Desk,Furniture,,6,546.79,3280.74
+10079,2025-02-26,C023,East,Standing Desk,Furniture,Online,2,583.2,1166.4
+10080,2025-02-10,C005,North,Noise-Cancel Headset,Audio,Retail,1,199.75,199.75
+10081,2025-02-23,C007,East,USB-C Hub,Accessories,Online,1,56.03,56.03
+10082,2025-02-07,C005,North,Standing Desk,Furniture,Online,4,549.94,2199.76
+10083,2025-02-19,C039,East,4K Monitor,Electronics,Partner,4,422.72,1690.88
+10084,2025-02-27,C020,South,Ergonomic Chair,Furniture,Online,4,365.43,1461.72
+10085,2025-02-02,C004,North,4K Monitor,Electronics,Partner,2,412.63,825.26
+10086,2025-02-25,C023,East,4K Monitor,Electronics,Online,6,447.06,2682.36
+10087,2025-02-02,C050,North,Ergonomic Chair,Furniture,Online,1,323.75,323.75
+10088,2025-02-13,C049,North,Wireless Mouse,Accessories,Online,3,29.68,89.04
+10089,2025-02-03,C025,North,Laptop Pro 14,Electronics,Partner,4,1354.04,5416.16
+10090,2025-02-26,C002,South,Noise-Cancel Headset,Audio,Retail,4,197.2,788.8
+10091,2025-02-14,C041,North,Noise-Cancel Headset,Audio,Online,1,204.78,204.78
+10092,2025-02-07,C028,East,Wireless Mouse,Accessories,Retail,4,30.22,120.88
+10093,2025-02-01,C004,North,Wireless Mouse,Accessories,Online,3,26.43,79.29
+10094,2025-02-23,C034,North,Basic Webcam,Accessories,Online,3,45.8,137.4
+10095,2025-02-21,C049,North,Wireless Mouse,Accessories,Retail,1,29.53,29.53
+10096,2025-02-18,C044,South,Standing Desk,Furniture,Online,1,577.3,577.3
+10097,2025-02-10,C003,North,Ergonomic Chair,Furniture,Retail,3,322.79,968.37
+10098,2025-02-15,C046,North,Ergonomic Chair,Furniture,Retail,2,337.09,674.18
+10099,2025-02-02,C035,South,Ergonomic Chair,Furniture,Partner,1,318.31,318.31
+10100,2025-02-08,C038,North,Ergonomic Chair,Furniture,Partner,2,,630.9
+10101,2025-02-02,C047,North,Laptop Pro 14,Electronics,Retail,5,1221.61,6108.05
+10102,2025-02-19,C003,North,Basic Webcam,Accessories,Online,2,45.43,90.86
+10103,2025-02-04,C045,South,Wireless Mouse,Accessories,Partner,1,27.5,27.5
+10104,2025-02-27,C005,North,Basic Webcam,Accessories,Retail,3,51.05,153.15
+10105,2025-02-13,C001,North,Wireless Mouse,Accessories,Partner,2,30.32,60.64
+10106,2025-02-18,C046,North,Laptop Pro 14,Electronics,Online,4,1297.25,5189.0
+10107,2025-02-02,C001,North,USB-C Hub,Accessories,Online,1,57.01,57.01
+10108,2025-02-23,C022,South,Ergonomic Chair,Furniture,Online,1,337.04,337.04
+10109,2025-02-14,C001,North,Standing Desk,Furniture,Online,2,540.33,1080.66
+10110,2025-02-04,C060,North,Wireless Mouse,Accessories,Retail,1,28.11,28.11
+10111,2025-02-16,C003,North,Ergonomic Chair,Furniture,Online,1,357.8,357.8
+10112,2025-02-20,C022,South,Noise-Cancel Headset,Audio,Retail,2,184.79,369.58
+10113,2025-02-26,C050,North,Wireless Mouse,Accessories,Retail,2,27.9,55.8
+10114,2025-02-27,C045,South,Ergonomic Chair,Furniture,Retail,4,352.11,1408.44
+10115,2025-03-25,C060,North,Basic Webcam,Accessories,Retail,1,46.54,46.54
+10116,2025-03-23,C014,East,USB-C Hub,Accessories,Online,4,60.8,243.2
+10117,2025-03-26,C008,South,Noise-Cancel Headset,Audio,Online,4,200.15,800.6
+10118,2025-03-02,C060,North,4K Monitor,Electronics,Online,3,437.46,1312.38
+10119,2025-03-17,C058,South,USB-C Hub,Accessories,Partner,4,57.0,228.0
+10120,2025-03-21,C001,North,4K Monitor,Electronics,Partner,1,431.71,431.71
+10121,2025-03-28,C002,South,Ergonomic Chair,Furniture,Online,1,348.12,348.12
+10122,2025-03-21,C033,South,Noise-Cancel Headset,Audio,Retail,3,207.58,622.74
+10123,2025-03-10,C040,East,Laptop Pro 14,Electronics,Partner,2,1302.46,2604.92
+10124,2025-03-25,C039,East,Noise-Cancel Headset,Audio,Retail,2,208.3,416.6
+10126,2025-03-12,C005,North,Laptop Pro 14,Electronics,Online,5,1226.26,6131.3
+10127,2025-03-26,C004,North,Noise-Cancel Headset,Audio,Online,3,195.99,587.97
+10128,2025-03-05,C003,North,Noise-Cancel Headset,Audio,Online,2,206.35,412.7
+10129,2025-03-26,C030,East,Basic Webcam,Accessories,Online,2,44.17,88.34
+10130,2025-03-10,C005,North,4K Monitor,Electronics,Retail,6,470.62,2823.72
+10131,2025-03-10,C012,East,Ergonomic Chair,Furniture,Online,5,338.02,1690.1
+10133,2025-03-27,C008,South,USB-C Hub,Accessories,Retail,1,55.71,55.71
+10134,2025-03-24,C004,North,Laptop Pro 14,Electronics,Online,1,1346.53,1346.53
+10135,2025-03-08,C052,South,Ergonomic Chair,Furniture,Retail,2,356.08,712.16
+10136,2025-03-21,C028,East,4K Monitor,Electronics,Retail,2,446.41,892.82
+10138,2025-03-06,C007,East,4K Monitor,Electronics,Online,4,454.44,1817.76
+10139,2025-03-09,C042,South,USB-C Hub,Accessories,Partner,2,57.8,115.6
+10140,2025-03-15,C004,North,Basic Webcam,Accessories,Partner,2,50.01,100.02
+10141,2025-03-24,C002,South,Standing Desk,Furniture,Retail,4,616.38,2465.52
+10142,2025-03-04,C009,South,USB-C Hub,Accessories,Online,3,55.44,166.32
+10143,2025-03-27,C033,South,Ergonomic Chair,Furniture,Retail,3,344.7,1034.1
+10144,2025-03-11,C007,East,Standing Desk,Furniture,Partner,1,623.84,623.84
+10145,2025-03-15,C004,North,Wireless Mouse,Accessories,Partner,3,28.86,86.58
+10146,2025-03-16,C005,North,Noise-Cancel Headset,Audio,Online,3,180.21,540.63
+10147,2025-03-12,C004,North,4K Monitor,Electronics,Retail,3,430.28,1290.84
+10148,2025-03-21,C039,East,Noise-Cancel Headset,Audio,Online,1,205.53,205.53
+10149,2025-03-09,C017,East,Noise-Cancel Headset,Audio,Online,2,207.13,414.26
+10150,2025-03-12,C007,East,Basic Webcam,Accessories,Retail,3,51.31,153.93
+10151,2025-03-09,C059,North,USB-C Hub,Accessories,Online,4,53.64,214.56
+10153,2025-03-26,C004,North,Laptop Pro 14,Electronics,Retail,4,1361.77,5447.08
+10154,2025-03-27,C001,North,Standing Desk,Furniture,Partner,3,591.79,1775.37
+10154,2025-03-27,C001,North,Standing Desk,Furniture,Partner,3,591.79,1775.37
+10155,2025-03-05,C005,North,4K Monitor,Electronics,Partner,3,422.77,1268.31
+10156,2025-03-28,C021,North,4K Monitor,Electronics,Online,1,411.5,411.5
+10157,2025-03-05,C001,North,Standing Desk,Furniture,Retail,2,562.94,1125.88
+10158,2025-03-25,C020,South,Wireless Mouse,Accessories,Online,2,28.17,56.34
+10159,2025-03-28,C026,East,Basic Webcam,Accessories,Retail,3,49.86,149.58
+10160,2025-03-16,C005,North,Laptop Pro 14,Electronics,Partner,2,1180.95,2361.9
+10161,2025-03-03,C012,East,Wireless Mouse,Accessories,Online,1,26.42,26.42
+10162,2025-03-21,C003,North,4K Monitor,Electronics,Retail,3,422.62,1267.86
+10163,2025-03-20,C036,North,Noise-Cancel Headset,Audio,Online,4,192.64,770.56
+10164,2025-03-21,C043,East,Wireless Mouse,Accessories,Partner,3,29.81,89.43
+10165,2025-03-27,C022,South,Standing Desk,Furniture,Online,1,576.28,576.28
+10166,2025-03-11,C011,North,Wireless Mouse,Accessories,Retail,4,27.46,109.84
+10167,2025-03-03,C007,East,4K Monitor,Electronics,Online,2,410.24,820.48
+10168,2025-03-18,C002,South,USB-C Hub,Accessories,Online,1,60.28,60.28
+10169,2025-03-25,C057,North,USB-C Hub,Accessories,Online,2,60.83,121.66
+10170,2025-03-20,C053,West,Laptop Pro 14,Electronics,Online,2,1357.79,2715.58
+10171,2025-03-12,C002,South,Standing Desk,Furniture,Partner,3,615.23,1845.69
+10172,2025-03-26,C007,East,Ergonomic Chair,Furniture,Online,5,344.15,1720.75
+10173,2025-03-01,C023,East,Laptop Pro 14,Electronics,Online,1,1304.22,1304.22
+10174,2025-04-12,C035,South,Ergonomic Chair,Furniture,Online,1,362.34,362.34
+10175,2025-04-03,C049,North,Noise-Cancel Headset,Audio,Retail,5,208.11,1040.55
+10176,2025-04-06,C004,North,Noise-Cancel Headset,Audio,Online,4,192.64,770.56
+10177,2025-04-02,C037,West,Wireless Mouse,Accessories,Retail,4,29.38,117.52
+10178,2025-04-15,C004,North,Noise-Cancel Headset,Audio,Online,2,193.6,387.2
+10179,2025-04-19,C004,North,Wireless Mouse,Accessories,Online,2,29.05,58.1
+10180,2025-04-20,C032,West,Laptop Pro 14,Electronics,Online,4,1212.07,4848.28
+10181,2025-04-04,C003,North,Standing Desk,Furniture,Online,3,565.11,1695.33
+10182,2025-04-18,C039,East,4K Monitor,Electronics,Retail,1,412.8,412.8
+10183,2025-04-01,C018,North,USB-C Hub,Accessories,Online,5,53.47,267.35
+10184,2025-04-19,C002,South,USB-C Hub,Accessories,Online,3,58.2,174.6
+10185,2025-04-26,C030,East,Ergonomic Chair,Furniture,Partner,3,331.1,993.3
+10186,2025-04-28,C015,East,USB-C Hub,Accessories,Online,3,53.88,161.64
+10187,2025-04-11,C013,North,Noise-Cancel Headset,Audio,Online,1,188.36,188.36
+10188,2025-04-04,C042,South,Wireless Mouse,Accessories,Retail,2,28.32,56.64
+10189,2025-04-05,C003,North,USB-C Hub,Accessories,Online,1,58.81,58.81
+10190,2025-04-05,C003,North,Standing Desk,Furniture,Retail,6,554.69,3328.14
+10191,2025-04-19,C031,East,4K Monitor,Electronics,Retail,5,435.35,2176.75
+10192,2025-04-21,C014,East,USB-C Hub,Accessories,Online,2,60.75,121.5
+10193,2025-04-17,C013,North,Basic Webcam,Accessories,Online,2,44.51,89.02
+10194,2025-04-27,C015,East,Laptop Pro 14,Electronics,Online,4,1180.19,4720.76
+10195,2025-04-18,C030,East,Wireless Mouse,Accessories,Partner,1,28.11,28.11
+10196,2025-04-26,C038,North,Laptop Pro 14,Electronics,Retail,1,1256.73,1256.73
+10197,2025-04-27,C003,North,Basic Webcam,Accessories,Online,4,50.06,200.24
+10198,2025-04-23,C036,North,4K Monitor,Electronics,Online,2,406.74,813.48
+10199,2025-04-25,C013,North,4K Monitor,Electronics,Online,1,430.19,430.19
+10200,2025-04-04,C026,East,USB-C Hub,Accessories,Retail,6,53.68,322.08
+10201,2025-04-28,C008,South,Ergonomic Chair,Furniture,Online,2,361.55,723.1
+10202,2025-04-10,C002,South,4K Monitor,Electronics,Partner,1,465.84,465.84
+10203,2025-04-18,C035,South,Noise-Cancel Headset,Audio,Online,3,181.63,544.89
+10204,2025-04-27,C043,East,4K Monitor,Electronics,Partner,5,449.23,2246.15
+10205,2025-04-12,C060,North,Wireless Mouse,Accessories,Online,2,27.67,55.34
+10206,2025-04-16,C056,West,USB-C Hub,Accessories,Online,2,61.49,122.98
+10207,2025-04-25,C060,North,4K Monitor,Electronics,Retail,5,410.91,2054.55
+10208,2025-04-25,C038,North,Laptop Pro 14,Electronics,Retail,4,1298.08,5192.32
+10209,2025-04-26,C026,East,4K Monitor,Electronics,Partner,5,456.03,2280.15
+10210,2025-04-22,C037,West,Laptop Pro 14,Electronics,Retail,7,1249.16,8744.12
+10211,2025-04-08,C058,South,Ergonomic Chair,Furniture,Online,2,326.35,652.7
+10212,2025-04-22,C044,South,Basic Webcam,Accessories,Partner,1,45.53,45.53
+10213,2025-04-06,C059,North,Basic Webcam,Accessories,Partner,3,47.18,141.54
+10214,2025-04-02,C044,South,4K Monitor,Electronics,Retail,1,462.9,462.9
+10215,2025-04-03,C050,North,Wireless Mouse,Accessories,Retail,2,26.64,53.28
+10216,2025-04-03,C004,North,4K Monitor,Electronics,Partner,1,460.07,460.07
+10217,2025-04-12,C004,North,Basic Webcam,Accessories,Online,4,47.01,188.04
+10218,2025-04-11,C060,North,USB-C Hub,Accessories,Partner,2,55.09,110.18
+10219,2025-04-27,C047,North,USB-C Hub,Accessories,Online,3,55.64,166.92
+10220,2025-04-03,C046,North,Basic Webcam,Accessories,Online,2,44.14,88.28
+10221,2025-04-04,C004,North,4K Monitor,Electronics,Retail,1,439.65,439.65
+10222,2025-04-14,C004,North,Wireless Mouse,Accessories,Retail,2,26.31,52.62
+10223,2025-04-01,C028,East,Wireless Mouse,Accessories,Retail,6,28.7,172.2
+10224,2025-04-01,C024,South,4K Monitor,Electronics,Retail,4,423.72,1694.88
+10225,2025-04-12,C004,North,Noise-Cancel Headset,Audio,Online,3,194.73,584.19
+10226,2025-04-16,C020,South,Laptop Pro 14,Electronics,Online,4,1245.18,4980.72
+10227,2025-04-12,C008,South,USB-C Hub,Accessories,Online,2,60.08,120.16
+10228,2025-04-24,C031,East,Wireless Mouse,Accessories,Retail,3,29.46,88.38
+10229,2025-04-25,C002,South,USB-C Hub,Accessories,Retail,1,54.65,54.65
+10230,2025-04-03,C059,North,Basic Webcam,Accessories,Retail,2,50.06,100.12
+10231,2025-04-02,C056,West,Laptop Pro 14,Electronics,Online,3,1207.97,3623.91
+10232,2025-04-18,C005,North,Noise-Cancel Headset,Audio,Online,3,208.63,625.89
+10233,2025-04-21,C001,North,Standing Desk,Furniture,Online,2,543.4,1086.8
+10234,2025-04-13,C002,South,USB-C Hub,Accessories,Retail,4,56.97,227.88
+10235,2025-05-12,C052,South,Noise-Cancel Headset,Audio,Partner,1,199.76,199.76
+10236,2025-05-03,C020,South,Wireless Mouse,Accessories,Online,3,29.26,87.78
+10237,2025-05-22,C060,North,4K Monitor,Electronics,Online,1,409.49,409.49
+10238,2025-05-15,C013,North,Noise-Cancel Headset,Audio,Online,2,184.07,368.14
+10239,2025-05-26,C001,North,USB-C Hub,Accessories,Partner,1,58.76,58.76
+10240,2025-05-26,C002,South,Noise-Cancel Headset,Audio,Retail,1,189.94,189.94
+10241,2025-05-02,C003,North,Laptop Pro 14,Electronics,Online,4,1321.34,5285.36
+10242,2025-05-19,C004,North,USB-C Hub,Accessories,Online,4,56.31,225.24
+10243,2025-05-17,C003,North,Basic Webcam,Accessories,Online,1,48.32,48.32
+10244,2025-05-04,C005,North,Ergonomic Chair,Furniture,Online,4,327.17,1308.68
+10245,2025-05-23,C003,North,Noise-Cancel Headset,Audio,Online,3,202.23,606.69
+10246,2025-05-16,C060,North,Ergonomic Chair,Furniture,Online,2,350.43,700.86
+10247,2025-05-03,C002,South,Wireless Mouse,Accessories,Partner,1,28.04,28.04
+10248,2025-05-23,C058,South,USB-C Hub,Accessories,Online,3,59.01,177.03
+10249,2025-05-21,C022,South,Ergonomic Chair,Furniture,Online,3,362.65,1087.95
+10250,2025-05-07,C006,West,Standing Desk,Furniture,Retail,1,550.0,550.0
+10252,2025-05-03,C023,East,USB-C Hub,Accessories,Online,1,54.25,54.25
+10253,2025-05-27,C009,South,Basic Webcam,Accessories,Retail,3,49.75,149.25
+10254,2025-05-12,C002,South,USB-C Hub,Accessories,Online,1,59.12,59.12
+10255,2025-05-05,C046,North,4K Monitor,Electronics,Online,1,455.81,455.81
+10256,2025-05-06,C053,West,Laptop Pro 14,Electronics,Online,5,1228.36,6141.8
+10257,2025-05-17,C036,North,USB-C Hub,Accessories,Partner,1,61.49,61.49
+10258,2025-05-21,C047,North,Ergonomic Chair,Furniture,Online,4,328.47,1313.88
+10259,2025-05-19,C021,North,4K Monitor,Electronics,Online,6,443.96,2663.76
+10260,2025-05-01,C031,East,USB-C Hub,Accessories,Online,4,60.4,241.6
+10261,2025-05-25,C056,West,Ergonomic Chair,Furniture,Retail,1,348.19,348.19
+10262,2025-05-10,C028,East,Laptop Pro 14,Electronics,Online,1,1225.54,1225.54
+10263,2025-05-03,C044,South,Noise-Cancel Headset,Audio,Retail,2,187.98,375.96
+10264,2025-05-11,C003,North,Noise-Cancel Headset,Audio,Partner,1,197.21,197.21
+10265,2025-05-05,C005,North,USB-C Hub,Accessories,Retail,3,61.73,185.19
+10266,2025-05-08,C019,East,Wireless Mouse,Accessories,Online,250,27.26,6815.0
+10267,2025-05-14,C001,North,Noise-Cancel Headset,Audio,Online,4,204.9,819.6
+10268,2025-05-07,C049,North,4K Monitor,Electronics,Retail,4,452.67,1810.68
+10269,2025-05-01,C018,North,Basic Webcam,Accessories,Online,1,46.37,46.37
+10270,2025-05-16,C009,South,Basic Webcam,Accessories,Retail,2,44.47,88.94
+10272,2025-05-09,C001,North,Wireless Mouse,Accessories,Retail,4,27.97,111.88
+10273,2025-05-12,C040,East,USB-C Hub,Accessories,Retail,3,58.07,174.21
+10274,2025-05-20,C002,South,Basic Webcam,Accessories,Retail,2,46.16,92.32
+10275,2025-05-12,C002,South,Wireless Mouse,Accessories,Retail,1,27.58,27.58
+10276,2025-05-02,C003,North,Noise-Cancel Headset,Audio,Online,4,194.03,776.12
+10277,2025-05-20,C036,North,Basic Webcam,Accessories,Online,4,45.13,180.52
+10278,2025-05-17,C009,South,Ergonomic Chair,Furniture,Partner,4,345.18,1380.72
+10279,2025-05-04,C021,North,Ergonomic Chair,Furniture,Partner,2,331.44,662.88
+10280,2025-05-09,C025,North,Laptop Pro 14,Electronics,Partner,3,1285.41,3856.23
+10281,2025-05-21,C042,South,Standing Desk,Furniture,Retail,2,554.42,1108.84
+10282,2025-05-22,C041,North,Noise-Cancel Headset,Audio,Online,1,183.51,183.51
+10283,2025-05-14,C024,South,Wireless Mouse,Accessories,Retail,2,27.92,55.84
+10284,2025-05-02,C010,East,Basic Webcam,Accessories,Retail,5,49.51,247.55
+10285,2025-05-06,C020,South,USB-C Hub,Accessories,Online,3,56.43,169.29
+10286,2025-05-28,C021,North,USB-C Hub,Accessories,Retail,2,59.08,118.16
+10287,2025-05-18,C030,East,Ergonomic Chair,Furniture,Online,2,327.01,654.02
+10288,2025-05-23,C056,West,Ergonomic Chair,Furniture,Online,3,354.47,1063.41
+10289,2025-05-24,C035,South,USB-C Hub,Accessories,Online,1,61.37,61.37
+10290,2025-05-13,C002,South,Noise-Cancel Headset,Audio,Partner,2,205.84,411.68
+10291,2025-05-12,C057,North,4K Monitor,Electronics,Partner,2,452.2,904.4
+10293,2025-05-23,C046,North,Ergonomic Chair,Furniture,Online,4,362.94,1451.76
+10294,2025-05-21,C002,South,Standing Desk,Furniture,Online,2,586.81,1173.62
+10295,2025-05-04,C002,South,USB-C Hub,Accessories,Retail,4,59.45,237.8
+10296,2025-05-16,C002,South,4K Monitor,Electronics,Retail,1,463.26,463.26
+10297,2025-05-21,C040,East,Ergonomic Chair,Furniture,Online,5,330.91,1654.55
+10298,2025-06-06,C041,North,Standing Desk,Furniture,Online,1,623.26,623.26
+10299,2025-06-13,C047,North,Laptop Pro 14,Electronics,Retail,2,1363.4,2726.8
+10300,2025-06-04,C003,North,Ergonomic Chair,Furniture,Partner,3,343.83,1031.49
+10301,2025-06-16,C005,North,Basic Webcam,Accessories,Partner,2,48.09,96.18
+10303,2025-06-06,C044,South,USB-C Hub,Accessories,Online,3,55.38,166.14
+10304,2025-06-25,C005,North,Ergonomic Chair,Furniture,Online,4,343.82,1375.28
+10305,2025-06-22,C027,South,Noise-Cancel Headset,Audio,Online,3,181.69,545.07
+10307,2025-06-15,C004,North,Ergonomic Chair,Furniture,Retail,1,334.18,334.18
+10308,2025-06-12,C057,North,Ergonomic Chair,Furniture,Retail,1,327.79,327.79
+10309,2025-06-06,C001,North,Wireless Mouse,Accessories,Online,2,28.12,56.24
+10310,2025-06-12,C018,North,Ergonomic Chair,Furniture,Retail,2,363.34,726.68
+10311,2025-06-15,C004,North,4K Monitor,Electronics,Retail,1,,436.31
+10312,2025-06-26,C027,South,Noise-Cancel Headset,Audio,Retail,1,201.71,201.71
+10313,2025-06-20,C004,North,Standing Desk,Furniture,Partner,1,600.23,600.23
+10314,2025-06-27,C002,South,Basic Webcam,Accessories,Retail,1,44.92,44.92
+10315,2025-06-28,C018,North,4K Monitor,Electronics,Retail,5,415.18,2075.9
+10316,2025-06-15,C002,South,Standing Desk,Furniture,Partner,2,619.87,1239.74
+10317,2025-06-02,C014,East,Noise-Cancel Headset,Audio,Retail,1,192.74,192.74
+10318,2025-06-24,C033,South,Ergonomic Chair,Furniture,Online,2,356.84,713.68
+10319,2025-06-03,C002,South,Noise-Cancel Headset,Audio,Retail,1,189.38,189.38
+10320,2025-06-06,C001,North,Wireless Mouse,Accessories,Retail,4,27.35,109.4
+10321,2025-06-13,C041,North,Noise-Cancel Headset,Audio,Online,2,190.28,380.56
+10322,2025-06-18,C053,West,Noise-Cancel Headset,Audio,Online,1,198.85,198.85
+10323,2025-06-18,C049,North,Wireless Mouse,Accessories,Online,4,26.88,107.52
+10324,2025-06-15,C002,South,Standing Desk,Furniture,Retail,3,627.02,1881.06
+10325,2025-06-08,C022,South,Noise-Cancel Headset,Audio,Online,1,203.68,203.68
+10326,2025-06-26,C003,North,Standing Desk,Furniture,Retail,5,549.24,2746.2
+10327,2025-06-03,C028,East,Laptop Pro 14,Electronics,Online,2,1215.99,2431.98
+10328,2025-06-18,C001,North,Laptop Pro 14,Electronics,Online,3,1254.63,3763.89
+10329,2025-06-10,C049,North,Laptop Pro 14,Electronics,Online,3,1196.41,3589.23
+10330,2025-06-08,C053,West,USB-C Hub,Accessories,Online,1,60.34,60.34
+10331,2025-06-09,C003,North,Standing Desk,Furniture,Online,1,576.26,576.26
+10332,2025-06-12,C056,West,4K Monitor,Electronics,Partner,2,437.48,874.96
+10333,2025-06-14,C033,South,USB-C Hub,Accessories,Online,1,59.26,59.26
+10335,2025-06-14,C004,North,4K Monitor,Electronics,Retail,4,441.98,1767.92
+10336,2025-06-11,C002,South,Standing Desk,Furniture,Retail,1,562.01,562.01
+10337,2025-06-09,C054,South,USB-C Hub,Accessories,Online,4,54.79,219.16
+10338,2025-06-07,C027,South,Laptop Pro 14,Electronics,Partner,3,1339.32,4017.96
+10339,2025-06-01,C025,North,Standing Desk,Furniture,Online,1,569.02,569.02
+10340,2025-06-25,C003,North,Wireless Mouse,Accessories,Online,3,29.35,88.05
+10341,2025-06-10,C004,North,Standing Desk,Furniture,Online,2,568.0,1136.0
+10342,2025-06-12,C021,North,USB-C Hub,Accessories,Retail,3,55.83,167.49
+10343,2025-06-11,C018,North,Wireless Mouse,Accessories,Partner,3,29.41,88.23
+10344,2025-06-28,C007,East,Noise-Cancel Headset,Audio,Online,1,180.46,180.46
+10345,2025-06-10,C003,North,Ergonomic Chair,Furniture,Online,1,351.79,351.79
+10346,2025-06-08,C005,North,Noise-Cancel Headset,Audio,Online,2,196.11,392.22
+10347,2025-06-21,C031,East,USB-C Hub,Accessories,Retail,3,61.65,184.95
+10348,2025-06-24,C015,East,USB-C Hub,Accessories,Retail,6,54.6,327.6
+10349,2025-06-27,C003,North,Laptop Pro 14,Electronics,Retail,1,1183.58,1183.58
+10350,2025-06-21,C040,East,Noise-Cancel Headset,Audio,Online,2,183.2,366.4
+10351,2025-06-21,C036,North,Laptop Pro 14,Electronics,Retail,3,1180.88,3542.64
+10352,2025-06-18,C028,East,Basic Webcam,Accessories,Retail,5,44.22,221.1
+10353,2025-06-23,C001,North,Ergonomic Chair,Furniture,Retail,1,340.39,340.39
+10354,2025-06-04,C044,South,4K Monitor,Electronics,Retail,2,411.31,822.62
+10355,2025-06-12,C004,North,Ergonomic Chair,Furniture,Partner,3,334.88,1004.64
+10356,2025-06-08,C015,East,Standing Desk,Furniture,Online,2,628.07,1256.14
+10357,2025-06-03,C046,North,Wireless Mouse,Accessories,Online,1,29.4,29.4
+10359,2025-06-28,C001,North,4K Monitor,Electronics,Online,1,409.67,409.67
+10360,2025-06-28,C042,South,Wireless Mouse,Accessories,Retail,4,27.1,108.4
+10361,2025-06-03,C024,South,Ergonomic Chair,Furniture,Retail,1,316.54,316.54
+10362,2025-07-07,C004,North,Laptop Pro 14,Electronics,Retail,4,1172.15,4688.6
+10363,2025-07-10,C039,East,Noise-Cancel Headset,Audio,Online,6,206.83,1240.98
+10364,2025-07-24,C004,North,Noise-Cancel Headset,Audio,Online,2,190.56,381.12
+10365,2025-07-12,C060,North,Wireless Mouse,Accessories,Online,1,28.28,28.28
+10366,2025-07-13,C013,North,Wireless Mouse,Accessories,Partner,1,30.25,30.25
+10367,2025-07-15,C005,North,Ergonomic Chair,Furniture,Online,5,355.12,1775.6
+10368,2025-07-03,C006,West,Noise-Cancel Headset,Audio,Retail,1,198.82,198.82
+10369,2025-07-03,C005,North,Standing Desk,Furniture,Online,3,603.17,1809.51
+10370,2025-07-01,C008,South,4K Monitor,Electronics,Partner,2,411.28,822.56
+10371,2025-07-03,C013,North,Ergonomic Chair,Furniture,Online,1,319.45,319.45
+10372,2025-07-20,C014,East,Noise-Cancel Headset,Audio,Retail,4,195.64,782.56
+10373,2025-07-14,C005,North,Noise-Cancel Headset,Audio,Online,3,179.47,538.41
+10374,2025-07-05,C002,South,Standing Desk,Furniture,Online,1,573.31,573.31
+10375,2025-07-14,C004,North,4K Monitor,Electronics,Online,2,408.36,816.72
+10376,2025-07-16,C005,North,Wireless Mouse,Accessories,Retail,1,29.24,29.24
+10377,2025-07-01,C003,North,Wireless Mouse,Accessories,Partner,5,26.69,133.45
+10378,2025-07-27,C005,North,Noise-Cancel Headset,Audio,Partner,3,189.09,567.27
+10379,2025-07-20,C031,East,4K Monitor,Electronics,Partner,1,424.33,424.33
+10380,2025-07-24,C003,North,USB-C Hub,Accessories,Retail,3,55.92,167.76
+10381,2025-07-09,C017,East,Standing Desk,Furniture,Partner,5,568.38,2841.9
+10382,2025-07-06,C009,South,Wireless Mouse,Accessories,Retail,3,30.44,91.32
+10383,2025-07-26,C022,South,Basic Webcam,Accessories,Online,2,45.64,91.28
+10384,2025-07-09,C034,North,Noise-Cancel Headset,Audio,Retail,2,188.14,376.28
+10385,2025-07-20,C036,North,Noise-Cancel Headset,Audio,Online,2,181.31,362.62
+10386,2025-07-26,C010,East,Noise-Cancel Headset,Audio,Retail,1,189.83,189.83
+10387,2025-07-08,C030,East,Wireless Mouse,Accessories,Retail,2,26.58,53.16
+10388,2025-07-25,C006,West,Laptop Pro 14,Electronics,Online,1,1295.12,1295.12
+10389,2025-07-09,C043,East,Wireless Mouse,Accessories,Online,2,26.15,52.3
+10390,2025-07-19,C039,East,Standing Desk,Furniture,Retail,1,608.49,608.49
+10391,2025-07-10,C003,North,Laptop Pro 14,Electronics,Online,3,1263.17,3789.51
+10392,2025-07-11,C057,North,Wireless Mouse,Accessories,Online,4,27.62,110.48
+10395,2025-07-11,C005,North,Wireless Mouse,Accessories,Retail,1,26.2,26.2
+10396,2025-07-18,C033,South,4K Monitor,Electronics,Online,4,438.85,1755.4
+10398,2025-07-22,C010,East,4K Monitor,Electronics,Online,2,416.65,833.3
+10399,2025-07-07,C001,North,Standing Desk,Furniture,Online,1,539.5,539.5
+10400,2025-07-26,C039,East,Wireless Mouse,Accessories,Partner,4,28.61,114.44
+10401,2025-07-16,C003,North,USB-C Hub,Accessories,Retail,3,59.04,177.12
+10402,2025-07-19,C030,East,Noise-Cancel Headset,Audio,Online,4,197.35,789.4
+10403,2025-07-20,C005,North,Basic Webcam,Accessories,,3,46.29,138.87
+10404,2025-07-10,C033,South,USB-C Hub,Accessories,Online,1,54.14,54.14
+10405,2025-07-13,C007,East,4K Monitor,Electronics,Online,1,413.39,413.39
+10406,2025-07-16,C017,East,4K Monitor,Electronics,Online,3,441.47,1324.41
+10407,2025-07-07,C003,North,Basic Webcam,Accessories,Partner,5,47.66,238.3
+10410,2025-07-08,C002,South,Laptop Pro 14,Electronics,Online,1,1324.18,1324.18
+10411,2025-07-25,C004,North,Ergonomic Chair,Furniture,Online,3,352.97,1058.91
+10412,2025-07-18,C019,East,Wireless Mouse,Accessories,Partner,5,27.27,136.35
+10413,2025-07-14,C007,East,Laptop Pro 14,Electronics,Online,3,1211.68,3635.04
+10414,2025-07-02,C046,North,Standing Desk,Furniture,Online,1,565.85,565.85
+10415,2025-07-08,C005,North,Wireless Mouse,Accessories,Online,1,29.47,29.47
+10416,2025-07-20,C038,North,USB-C Hub,Accessories,Retail,4,60.72,242.88
+10417,2025-07-19,C003,North,4K Monitor,Electronics,Online,3,458.35,1375.05
+10418,2025-07-23,C004,North,4K Monitor,Electronics,Online,1,425.9,425.9
+10419,2025-07-02,C024,South,Wireless Mouse,Accessories,Partner,3,27.89,83.67
+10420,2025-07-05,C049,North,4K Monitor,Electronics,Online,4,451.34,1805.36
+10421,2025-07-19,C036,North,Standing Desk,Furniture,Retail,3,583.08,1749.24
+10422,2025-07-21,C029,West,Noise-Cancel Headset,Audio,Retail,1,192.59,192.59
+10423,2025-07-12,C041,North,Noise-Cancel Headset,Audio,Online,1,207.05,207.05
+10424,2025-07-28,C017,East,Laptop Pro 14,Electronics,Retail,3,1338.41,4015.23
+10425,2025-07-13,C038,North,Basic Webcam,Accessories,Online,2,49.95,99.9
+10426,2025-07-11,C012,East,Standing Desk,Furniture,Partner,1,583.55,583.55
+10427,2025-07-22,C005,North,4K Monitor,Electronics,Retail,1,427.25,427.25
+10429,2025-08-01,C055,East,4K Monitor,Electronics,Partner,2,433.82,867.64
+10430,2025-08-09,C012,East,4K Monitor,Electronics,Online,4,462.99,1851.96
+10431,2025-08-21,C006,West,Wireless Mouse,Accessories,Online,2,27.72,55.44
+10432,2025-08-03,C009,South,Ergonomic Chair,Furniture,Retail,2,336.57,673.14
+10435,2025-08-14,C035,South,Wireless Mouse,Accessories,Retail,1,30.4,30.4
+10436,2025-08-11,C016,North,Standing Desk,Furniture,Online,1,548.3,548.3
+10437,2025-08-25,C005,North,Noise-Cancel Headset,Audio,Partner,4,202.19,808.76
+10438,2025-08-06,C030,East,4K Monitor,Electronics,Online,5,445.21,2226.05
+10439,2025-08-20,C037,West,4K Monitor,Electronics,Retail,5,466.05,2330.25
+10440,2025-08-24,C049,North,Wireless Mouse,Accessories,Online,3,26.64,79.92
+10441,2025-08-08,C057,North,USB-C Hub,Accessories,Online,2,60.1,120.2
+10442,2025-08-22,C002,South,Ergonomic Chair,Furniture,Partner,2,358.49,716.98
+10443,2025-08-10,C003,North,Standing Desk,Furniture,Retail,1,606.29,606.29
+10444,2025-08-20,C042,South,Standing Desk,Furniture,Online,1,583.99,583.99
+10445,2025-08-11,C051,South,Laptop Pro 14,Electronics,Online,2,1361.39,2722.78
+10446,2025-08-25,C049,North,Noise-Cancel Headset,Audio,Online,1,201.87,201.87
+10447,2025-08-02,C025,North,Laptop Pro 14,Electronics,Partner,4,1220.19,4880.76
+10448,2025-08-14,C056,West,Noise-Cancel Headset,Audio,Online,1,194.06,194.06
+10449,2025-08-10,C010,East,4K Monitor,Electronics,Online,3,422.79,1268.37
+10450,2025-08-27,C054,South,4K Monitor,Electronics,Retail,1,446.82,446.82
+10451,2025-08-24,C030,East,Ergonomic Chair,Furniture,Partner,3,350.68,1052.04
+10452,2025-08-20,C004,North,Standing Desk,Furniture,Online,4,579.84,2319.36
+10453,2025-08-23,C032,West,4K Monitor,Electronics,Online,5,412.14,2060.7
+10454,2025-08-06,C001,North,Basic Webcam,Accessories,Online,1,49.4,49.4
+10455,2025-08-04,C039,East,Ergonomic Chair,Furniture,Retail,3,352.47,1057.41
+10456,2025-08-19,C001,North,Noise-Cancel Headset,Audio,Retail,2,200.36,400.72
+10457,2025-08-28,C018,North,USB-C Hub,Accessories,Retail,3,53.59,160.77
+10458,2025-08-04,C007,East,Ergonomic Chair,Furniture,Online,3,349.39,1048.17
+10459,2025-08-01,C019,East,Laptop Pro 14,Electronics,Online,1,1336.42,1336.42
+10460,2025-08-02,C016,North,Noise-Cancel Headset,Audio,Retail,3,207.77,623.31
+10461,2025-08-08,C053,West,Noise-Cancel Headset,Audio,Online,3,185.8,557.4
+10462,2025-08-22,C037,West,Ergonomic Chair,Furniture,Partner,5,320.35,1601.75
+10463,2025-08-03,C003,North,Laptop Pro 14,Electronics,Partner,1,1355.0,1355.0
+10464,2025-08-07,C049,North,Ergonomic Chair,Furniture,Online,2,,629.04
+10465,2025-08-19,C042,South,Standing Desk,Furniture,Partner,3,580.78,1742.34
+10466,2025-08-05,C060,North,Standing Desk,Furniture,Online,2,610.62,1221.24
+10467,2025-08-21,C010,East,Standing Desk,Furniture,Partner,1,587.76,587.76
+10468,2025-08-24,C050,North,USB-C Hub,Accessories,Online,5,60.61,303.05
+10469,2025-08-02,C003,North,Standing Desk,Furniture,Partner,3,576.82,1730.46
+10470,2025-08-17,C003,North,Ergonomic Chair,Furniture,Online,5,361.07,1805.35
+10471,2025-08-04,C052,South,Basic Webcam,Accessories,Retail,3,44.72,134.16
+10472,2025-08-05,C030,East,Noise-Cancel Headset,Audio,Online,5,192.08,960.4
+10473,2025-08-13,C004,North,USB-C Hub,Accessories,Retail,3,61.3,183.9
+10474,2025-08-05,C038,North,USB-C Hub,Accessories,Retail,1,61.45,61.45
+10475,2025-08-15,C025,North,4K Monitor,Electronics,Online,3,411.22,1233.66
+10476,2025-08-09,C010,East,USB-C Hub,Accessories,Partner,4,55.83,223.32
+10477,2025-08-23,C002,South,Ergonomic Chair,Furniture,Retail,2,357.36,714.72
+10478,2025-08-13,C004,North,USB-C Hub,Accessories,Retail,4,61.67,246.68
+10479,2025-08-06,C033,South,Ergonomic Chair,Furniture,Online,3,357.03,1071.09
+10481,2025-08-01,C022,South,Wireless Mouse,Accessories,Online,1,26.71,26.71
+10482,2025-08-27,C042,South,Standing Desk,Furniture,Online,2,550.84,1101.68
+10483,2025-08-01,C034,North,Wireless Mouse,Accessories,Partner,1,29.64,29.64
+10484,2025-08-28,C003,North,Basic Webcam,Accessories,Partner,2,44.78,89.56
+10485,2025-08-14,C005,North,Laptop Pro 14,Electronics,Partner,3,1349.17,4047.51
+10486,2025-08-14,C009,South,Laptop Pro 14,Electronics,Online,2,1243.67,2487.34
+10487,2025-08-20,C004,North,4K Monitor,Electronics,Retail,2,414.11,828.22
+10488,2025-08-18,C004,North,Ergonomic Chair,Furniture,Online,4,340.22,1360.88
+10489,2025-08-17,C002,South,Noise-Cancel Headset,Audio,Online,2,205.51,411.02
+10490,2025-08-26,C060,North,Laptop Pro 14,Electronics,Retail,3,1361.89,4085.67
+10492,2025-08-08,C024,South,USB-C Hub,Accessories,Online,1,55.92,55.92
+10493,2025-08-16,C044,South,Ergonomic Chair,Furniture,Retail,2,317.17,634.34
+10494,2025-08-09,C041,North,Standing Desk,Furniture,Retail,3,598.12,1794.36
+10495,2025-08-08,C043,East,Laptop Pro 14,Electronics,Retail,3,1317.98,3953.94
+10496,2025-09-06,C059,North,Noise-Cancel Headset,Audio,Online,1,204.33,204.33
+10497,2025-09-01,C005,North,USB-C Hub,Accessories,Retail,5,61.19,305.95
+10498,2025-09-16,C005,North,4K Monitor,Electronics,Retail,2,470.64,941.28
+10499,2025-09-08,C003,North,Laptop Pro 14,Electronics,Retail,2,1186.69,2373.38
+10501,2025-09-26,C054,South,Standing Desk,Furniture,Partner,2,555.04,1110.08
+10502,2025-09-23,C005,North,Laptop Pro 14,Electronics,Partner,1,1197.88,1197.88
+10503,2025-09-13,C041,North,USB-C Hub,Accessories,Retail,4,61.44,245.76
+10504,2025-09-06,C005,North,USB-C Hub,Accessories,Retail,2,54.31,108.62
+10505,2025-09-20,C013,North,Basic Webcam,Accessories,Retail,4,49.2,196.8
+10506,2025-09-24,C004,North,4K Monitor,Electronics,Retail,6,429.58,2577.48
+10507,2025-09-25,C002,South,Laptop Pro 14,Electronics,Partner,5,1245.4,6227.0
+10508,2025-09-20,C001,North,USB-C Hub,Accessories,Online,1,61.25,61.25
+10510,2025-09-03,C039,East,Standing Desk,Furniture,Partner,2,596.26,1192.52
+10511,2025-09-09,C032,West,USB-C Hub,Accessories,Online,5,57.05,285.25
+10512,2025-09-13,C034,North,USB-C Hub,Accessories,Online,2,53.11,106.22
+10513,2025-09-16,C011,North,4K Monitor,Electronics,Partner,3,463.67,1391.01
+10514,2025-09-21,C005,North,Noise-Cancel Headset,Audio,Retail,4,204.89,819.56
+10516,2025-09-09,C047,North,Ergonomic Chair,Furniture,Partner,4,315.15,1260.6
+10517,2025-09-03,C002,South,4K Monitor,Electronics,Online,2,409.15,818.3
+10518,2025-09-21,C059,North,Basic Webcam,Accessories,Online,2,47.27,94.54
+10519,2025-09-14,C051,South,4K Monitor,Electronics,Retail,3,469.73,1409.19
+10520,2025-09-10,C037,West,Ergonomic Chair,Furniture,Online,4,348.68,1394.72
+10522,2025-09-16,C006,West,Noise-Cancel Headset,Audio,Online,7,197.76,1384.32
+10523,2025-09-03,C001,North,4K Monitor,Electronics,Online,4,447.08,1788.32
+10524,2025-09-21,C002,South,Noise-Cancel Headset,Audio,Retail,1,187.01,187.01
+10525,2025-09-15,C003,North,Noise-Cancel Headset,Audio,Online,3,190.13,570.39
+10526,2025-09-25,C013,North,Ergonomic Chair,Furniture,Retail,3,317.33,951.99
+10527,2025-09-14,C002,South,USB-C Hub,Accessories,Partner,3,60.25,180.75
+10528,2025-09-18,C026,East,Laptop Pro 14,Electronics,Retail,5,1250.67,6253.35
+10529,2025-09-03,C055,East,Standing Desk,Furniture,Online,1,581.89,581.89
+10530,2025-09-22,C048,East,Laptop Pro 14,Electronics,Partner,1,1325.07,1325.07
+10532,2025-09-05,C059,North,Standing Desk,Furniture,Online,2,611.74,1223.48
+10533,2025-09-20,C002,South,Noise-Cancel Headset,Audio,Online,3,183.51,550.53
+10534,2025-09-18,C053,West,Wireless Mouse,Accessories,Online,7,26.48,185.36
+10535,2025-09-23,C005,North,Ergonomic Chair,Furniture,Retail,1,314.75,314.75
+10536,2025-09-05,C020,South,Noise-Cancel Headset,Audio,Online,2,182.46,364.92
+10537,2025-09-10,C025,North,Wireless Mouse,Accessories,Partner,4,26.54,106.16
+10538,2025-09-21,C050,North,Noise-Cancel Headset,Audio,Online,2,186.98,373.96
+10539,2025-09-22,C027,South,Laptop Pro 14,Electronics,Retail,2,1289.56,2579.12
+10540,2025-09-02,C001,North,USB-C Hub,Accessories,Retail,4,59.21,236.84
+10541,2025-09-09,C054,South,USB-C Hub,Accessories,Partner,4,55.78,223.12
+10542,2025-09-08,C048,East,Wireless Mouse,Accessories,Online,250,30.33,7582.5
+10543,2025-09-03,C058,South,Basic Webcam,Accessories,Online,1,48.55,48.55
+10544,2025-09-25,C003,North,Noise-Cancel Headset,Audio,Retail,5,201.22,1006.1
+10545,2025-09-17,C007,East,Laptop Pro 14,Electronics,Online,2,1229.72,2459.44
+10546,2025-09-27,C042,South,Laptop Pro 14,Electronics,Online,2,1202.95,2405.9
+10547,2025-09-09,C001,North,Laptop Pro 14,Electronics,Online,1,1306.4,1306.4
+10548,2025-09-04,C015,East,Noise-Cancel Headset,Audio,Retail,4,198.07,792.28
+10551,2025-09-03,C005,North,4K Monitor,Electronics,Online,3,460.06,1380.18
+10552,2025-09-25,C008,South,4K Monitor,Electronics,Partner,1,461.6,461.6
+10553,2025-09-01,C048,East,Standing Desk,Furniture,Partner,2,575.89,1151.78
+10554,2025-09-05,C058,South,Laptop Pro 14,Electronics,Retail,1,1261.48,1261.48
+10555,2025-09-23,C027,South,Laptop Pro 14,Electronics,Partner,2,1352.84,2705.68
+10556,2025-09-28,C030,East,Noise-Cancel Headset,Audio,Online,5,205.83,1029.15
+10558,2025-09-27,C020,South,Noise-Cancel Headset,Audio,Partner,2,208.93,417.86
+10559,2025-09-04,C023,East,Ergonomic Chair,Furniture,Online,3,329.73,989.19
+10560,2025-09-23,C005,North,Ergonomic Chair,Furniture,Partner,1,327.77,327.77
+10561,2025-09-25,C031,East,Standing Desk,Furniture,Online,1,552.57,552.57
+10562,2025-09-21,C001,North,Noise-Cancel Headset,Audio,Online,1,200.63,200.63
+10563,2025-09-24,C005,North,Noise-Cancel Headset,Audio,Online,1,191.18,191.18
+10564,2025-09-21,C036,North,Standing Desk,Furniture,Retail,1,600.77,600.77
+10565,2025-10-28,C053,West,USB-C Hub,Accessories,Online,6,57.59,345.54
+10566,2025-10-24,C031,East,4K Monitor,Electronics,Partner,2,454.0,908.0
+10567,2025-10-11,C040,East,4K Monitor,Electronics,Retail,5,467.88,2339.4
+10568,2025-10-11,C004,North,Standing Desk,Furniture,Online,2,609.91,1219.82
+10569,2025-10-28,C025,North,Basic Webcam,Accessories,Retail,1,47.56,47.56
+10570,2025-10-22,C025,North,Wireless Mouse,Accessories,Online,2,26.62,53.24
+10571,2025-10-05,C005,North,Laptop Pro 14,Electronics,Online,3,1338.78,4016.34
+10572,2025-10-05,C003,North,Noise-Cancel Headset,Audio,Online,6,208.55,1251.3
+10573,2025-10-21,C036,North,Wireless Mouse,Accessories,Partner,2,28.22,56.44
+10574,2025-10-06,C005,North,Laptop Pro 14,Electronics,Retail,4,1317.42,5269.68
+10575,2025-10-14,C003,North,Wireless Mouse,Accessories,Retail,3,26.66,79.98
+10577,2025-10-25,C001,North,Standing Desk,Furniture,Partner,2,619.25,1238.5
+10578,2025-10-08,C003,North,Laptop Pro 14,Electronics,Online,1,1291.21,1291.21
+10579,2025-10-06,C050,North,Ergonomic Chair,Furniture,Online,4,344.92,1379.68
+10580,2025-10-17,C001,North,Ergonomic Chair,Furniture,Retail,4,337.97,1351.88
+10581,2025-10-07,C005,North,4K Monitor,Electronics,Online,1,428.3,428.3
+10582,2025-10-08,C053,West,Noise-Cancel Headset,Audio,Retail,7,179.67,1257.69
+10583,2025-10-21,C002,South,Laptop Pro 14,Electronics,Retail,1,1240.53,1240.53
+10584,2025-10-20,C007,East,Ergonomic Chair,Furniture,Online,2,354.47,708.94
+10585,2025-10-14,C060,North,Wireless Mouse,Accessories,Online,2,29.1,58.2
+10586,2025-10-05,C002,South,Ergonomic Chair,Furniture,Online,2,338.93,677.86
+10587,2025-10-09,C034,North,Laptop Pro 14,Electronics,Retail,2,1298.18,2596.36
+10588,2025-10-04,C035,South,Noise-Cancel Headset,Audio,Retail,4,203.89,815.56
+10589,2025-10-07,C028,East,Ergonomic Chair,Furniture,Retail,4,324.5,1298.0
+10590,2025-10-14,C046,North,Standing Desk,Furniture,Online,3,571.26,1713.78
+10591,2025-10-01,C001,North,Basic Webcam,Accessories,Retail,2,45.82,91.64
+10593,2025-10-04,C002,South,Wireless Mouse,Accessories,Partner,1,29.25,29.25
+10594,2025-10-06,C030,East,Basic Webcam,Accessories,Partner,2,44.83,89.66
+10595,2025-10-11,C048,East,USB-C Hub,Accessories,Online,5,60.19,300.95
+10596,2025-10-11,C002,South,Laptop Pro 14,Electronics,Online,3,1295.21,3885.63
+10597,2025-10-03,C013,North,Ergonomic Chair,Furniture,Online,3,360.09,1080.27
+10598,2025-10-13,C005,North,Wireless Mouse,Accessories,Retail,1,27.28,27.28
+10599,2025-10-26,C016,North,Noise-Cancel Headset,Audio,Online,5,198.47,992.35
+10600,2025-10-19,C002,South,Laptop Pro 14,Electronics,Online,4,1189.31,4757.24
+10602,2025-10-28,C008,South,USB-C Hub,Accessories,Retail,2,58.51,117.02
+10603,2025-10-15,C047,North,4K Monitor,Electronics,Online,1,463.88,463.88
+10604,2025-10-28,C004,North,USB-C Hub,Accessories,Retail,3,53.21,159.63
+10605,2025-10-17,C041,North,Standing Desk,Furniture,Retail,5,569.5,2847.5
+10606,2025-10-08,C028,East,Noise-Cancel Headset,Audio,Online,3,198.85,596.55
+10607,2025-10-20,C032,West,Noise-Cancel Headset,Audio,Online,6,205.73,1234.38
+10608,2025-10-16,C030,East,4K Monitor,Electronics,Partner,6,438.15,2628.9
+10609,2025-10-09,C049,North,Wireless Mouse,Accessories,Online,3,27.54,82.62
+10610,2025-10-08,C004,North,Noise-Cancel Headset,Audio,Online,1,191.14,191.14
+10612,2025-10-04,C018,North,USB-C Hub,Accessories,Online,4,58.88,235.52
+10613,2025-10-26,C001,North,Laptop Pro 14,Electronics,Retail,4,1330.03,5320.12
+10614,2025-10-15,C028,East,Ergonomic Chair,Furniture,Partner,5,348.37,1741.85
+10615,2025-10-28,C006,West,Laptop Pro 14,Electronics,Online,2,1328.21,2656.42
+10616,2025-10-22,C023,East,Basic Webcam,Accessories,Online,2,44.82,89.64
+10617,2025-10-12,C005,North,Ergonomic Chair,Furniture,Retail,4,342.77,1371.08
+10618,2025-10-14,C001,North,4K Monitor,Electronics,Online,1,454.11,454.11
+10619,2025-10-28,C027,South,Standing Desk,Furniture,Online,2,549.95,1099.9
+10620,2025-10-21,C014,East,Standing Desk,Furniture,Partner,3,576.34,1729.02
+10622,2025-10-01,C026,East,4K Monitor,Electronics,Retail,2,469.02,938.04
+10623,2025-10-06,C001,North,Noise-Cancel Headset,Audio,Retail,3,194.27,582.81
+10624,2025-10-22,C003,North,4K Monitor,Electronics,Retail,1,411.07,411.07
+10625,2025-10-08,C051,South,Noise-Cancel Headset,Audio,Online,1,199.77,199.77
+10626,2025-10-05,C057,North,Ergonomic Chair,Furniture,Online,4,337.81,1351.24
+10627,2025-10-24,C027,South,Ergonomic Chair,Furniture,Partner,3,330.53,991.59
+10628,2025-10-23,C029,West,Standing Desk,Furniture,Online,1,557.94,557.94
+10629,2025-10-17,C005,North,4K Monitor,Electronics,Retail,5,468.64,2343.2
+10630,2025-10-18,C030,East,Wireless Mouse,Accessories,Online,3,29.41,88.23
+10631,2025-10-28,C024,South,Noise-Cancel Headset,Audio,Online,1,195.04,195.04
+10632,2025-10-05,C001,North,Wireless Mouse,Accessories,Online,1,26.21,26.21
+10633,2025-10-09,C001,North,Ergonomic Chair,Furniture,Online,3,329.1,987.3
+10634,2025-10-18,C001,North,Ergonomic Chair,Furniture,Online,2,324.78,649.56
+10635,2025-10-08,C045,South,Wireless Mouse,Accessories,Retail,1,28.54,28.54
+10636,2025-11-26,C023,East,Standing Desk,Furniture,Retail,1,585.01,585.01
+10637,2025-11-22,C005,North,Laptop Pro 14,Electronics,Online,4,1355.51,5422.04
+10638,2025-11-07,C022,South,Laptop Pro 14,Electronics,Retail,1,1314.0,1314.0
+10639,2025-11-25,C042,South,Basic Webcam,Accessories,Retail,3,48.86,146.58
+10640,2025-11-07,C038,North,Standing Desk,Furniture,Online,1,608.84,608.84
+10641,2025-11-13,C003,North,Wireless Mouse,Accessories,Online,3,28.34,85.02
+10642,2025-11-19,C004,North,Ergonomic Chair,Furniture,Partner,3,320.91,962.73
+10644,2025-11-21,C003,North,4K Monitor,Electronics,Retail,4,456.21,1824.84
+10645,2025-11-03,C032,West,Basic Webcam,Accessories,Retail,2,48.14,96.28
+10646,2025-11-06,C005,North,Standing Desk,Furniture,Online,4,609.75,2439.0
+10647,2025-11-07,C021,North,Wireless Mouse,Accessories,Retail,2,27.62,55.24
+10648,2025-11-18,C005,North,Ergonomic Chair,Furniture,Partner,3,341.87,1025.61
+10649,2025-11-12,C059,North,Laptop Pro 14,Electronics,Online,5,1191.45,5957.25
+10650,2025-11-26,C052,South,Standing Desk,Furniture,Partner,4,567.94,2271.76
+10651,2025-11-17,C008,South,Ergonomic Chair,Furniture,Partner,1,315.39,315.39
+10653,2025-11-25,C005,North,Standing Desk,Furniture,Retail,2,547.72,1095.44
+10654,2025-11-21,C001,North,Wireless Mouse,Accessories,Retail,3,27.02,81.06
+10655,2025-11-24,C049,North,Noise-Cancel Headset,Audio,Retail,3,203.84,611.52
+10656,2025-11-05,C030,East,Wireless Mouse,Accessories,Online,2,29.35,58.7
+10657,2025-11-18,C036,North,Laptop Pro 14,Electronics,Online,3,1323.85,3971.55
+10658,2025-11-15,C045,South,Ergonomic Chair,Furniture,Retail,2,335.44,670.88
+10659,2025-11-24,C012,East,Laptop Pro 14,Electronics,Retail,2,1170.25,2340.5
+10660,2025-11-03,C040,East,Laptop Pro 14,Electronics,Online,4,1305.67,5222.68
+10661,2025-11-25,C018,North,Ergonomic Chair,Furniture,Partner,3,318.63,955.89
+10662,2025-11-18,C008,South,Laptop Pro 14,Electronics,Online,1,1261.46,1261.46
+10663,2025-11-26,C039,East,Ergonomic Chair,Furniture,Partner,4,349.56,1398.24
+10664,2025-11-18,C031,East,Laptop Pro 14,Electronics,Online,3,1276.95,3830.85
+10665,2025-11-24,C001,North,Noise-Cancel Headset,Audio,Retail,1,188.2,188.2
+10666,2025-11-21,C037,West,Standing Desk,Furniture,Partner,2,576.18,1152.36
+10667,2025-11-06,C003,North,4K Monitor,Electronics,Retail,3,417.19,1251.57
+10668,2025-11-18,C024,South,Laptop Pro 14,Electronics,Online,4,1334.99,5339.96
+10669,2025-11-19,C022,South,Ergonomic Chair,Furniture,Online,1,324.43,324.43
+10670,2025-11-08,C005,North,4K Monitor,Electronics,Online,1,449.31,449.31
+10671,2025-11-10,C028,East,Standing Desk,Furniture,Retail,2,594.48,1188.96
+10672,2025-11-14,C003,North,USB-C Hub,Accessories,Online,4,60.25,241.0
+10673,2025-11-12,C005,North,Standing Desk,Furniture,Online,2,563.96,1127.92
+10675,2025-11-04,C006,West,Ergonomic Chair,Furniture,Online,1,339.59,339.59
+10676,2025-11-09,C027,South,Ergonomic Chair,Furniture,Retail,2,342.3,684.6
+10677,2025-11-28,C029,West,Wireless Mouse,Accessories,Retail,3,29.98,89.94
+10678,2025-11-09,C001,North,Noise-Cancel Headset,Audio,Retail,3,180.19,540.57
+10680,2025-11-25,C003,North,Noise-Cancel Headset,Audio,Retail,1,185.77,185.77
+10681,2025-11-17,C048,East,4K Monitor,Electronics,Online,1,430.82,430.82
+10682,2025-11-05,C004,North,4K Monitor,Electronics,Online,3,455.1,1365.3
+10683,2025-11-08,C003,North,4K Monitor,Electronics,Retail,2,428.26,856.52
+10684,2025-11-02,C004,North,Ergonomic Chair,Furniture,Retail,1,333.44,333.44
+10685,2025-11-02,C020,South,USB-C Hub,Accessories,Partner,1,60.9,60.9
+10686,2025-11-09,C005,North,Ergonomic Chair,Furniture,Retail,5,357.81,1789.05
+10687,2025-11-27,C024,South,Noise-Cancel Headset,Audio,Online,1,198.6,198.6
+10688,2025-11-12,C004,North,Standing Desk,Furniture,Partner,1,585.5,585.5
+10689,2025-11-08,C005,North,Basic Webcam,Accessories,Online,6,47.33,283.98
+10690,2025-11-06,C030,East,Standing Desk,Furniture,Online,3,552.6,1657.8
+10691,2025-11-04,C036,North,Wireless Mouse,Accessories,Online,2,27.54,55.08
+10692,2025-11-21,C016,North,Standing Desk,Furniture,Partner,1,592.18,592.18
+10693,2025-11-17,C001,North,Laptop Pro 14,Electronics,Online,4,1195.35,4781.4
+10694,2025-11-06,C024,South,Laptop Pro 14,Electronics,Retail,3,1201.51,3604.53
+10695,2025-11-03,C010,East,Laptop Pro 14,Electronics,Online,5,1329.13,6645.65
+10696,2025-11-27,C027,South,Basic Webcam,Accessories,Online,1,45.35,45.35
+10697,2025-11-22,C003,North,4K Monitor,Electronics,Online,1,415.4,415.4
+10698,2025-11-13,C014,East,Wireless Mouse,Accessories,Online,2,27.1,54.2
+10699,2025-11-20,C001,North,Noise-Cancel Headset,Audio,Retail,3,184.4,553.2
+10700,2025-11-22,C050,North,Wireless Mouse,Accessories,Online,1,26.51,26.51
+10701,2025-11-17,C027,South,Laptop Pro 14,Electronics,Online,4,1295.6,5182.4
+10702,2025-11-26,C050,North,Noise-Cancel Headset,Audio,Online,1,185.95,185.95
+10703,2025-11-23,C041,North,USB-C Hub,Accessories,Retail,1,59.84,59.84
+10704,2025-11-08,C012,East,Ergonomic Chair,Furniture,Partner,1,339.08,339.08
+10705,2025-11-01,C002,South,Noise-Cancel Headset,Audio,Retail,2,201.3,402.6
+10706,2025-11-07,C002,South,Laptop Pro 14,Electronics,Retail,2,1242.17,2484.34
+10707,2025-11-09,C005,North,USB-C Hub,Accessories,Partner,4,58.28,233.12
+10708,2025-11-22,C012,East,USB-C Hub,Accessories,Online,4,58.52,234.08
+10711,2025-11-28,C005,North,USB-C Hub,Accessories,Retail,3,54.32,162.96
+10713,2025-11-13,C056,West,Wireless Mouse,Accessories,Retail,2,27.03,54.06
+10714,2025-11-03,C044,South,Laptop Pro 14,Electronics,Partner,4,1170.13,4680.52
+10715,2025-11-09,C016,North,Noise-Cancel Headset,Audio,Online,6,181.73,1090.38
+10716,2025-11-21,C002,South,Laptop Pro 14,Electronics,Retail,1,1247.17,1247.17
+10717,2025-11-27,C036,North,Laptop Pro 14,Electronics,Online,1,1353.37,1353.37
+10718,2025-11-10,C018,North,Laptop Pro 14,Electronics,Online,3,1325.74,3977.22
+10719,2025-11-22,C042,South,Standing Desk,Furniture,Online,4,594.37,2377.48
+10720,2025-11-13,C004,North,Laptop Pro 14,Electronics,Online,3,1222.87,3668.61
+10721,2025-11-24,C009,South,Standing Desk,Furniture,Retail,2,585.62,1171.24
+10722,2025-11-12,C054,South,Ergonomic Chair,Furniture,Partner,2,344.62,689.24
+10723,2025-11-13,C004,North,Standing Desk,Furniture,Retail,1,579.96,579.96
+10724,2025-11-11,C004,North,Noise-Cancel Headset,Audio,Partner,1,194.12,194.12
+10725,2025-11-27,C044,South,Ergonomic Chair,Furniture,Retail,2,359.96,719.92
+10726,2025-11-25,C004,North,Basic Webcam,Accessories,Online,1,49.67,49.67
+10727,2025-11-09,C015,East,Laptop Pro 14,Electronics,Online,2,1263.01,2526.02
+10728,2025-12-12,C029,West,Standing Desk,Furniture,Retail,3,567.47,1702.41
+10729,2025-12-03,C001,North,Ergonomic Chair,Furniture,Online,2,327.1,654.2
+10730,2025-12-12,C039,East,USB-C Hub,Accessories,Online,6,57.32,343.92
+10731,2025-12-22,C024,South,4K Monitor,Electronics,Partner,3,467.89,1403.67
+10732,2025-12-08,C003,North,Standing Desk,Furniture,Online,3,562.95,1688.85
+10733,2025-12-04,C004,North,USB-C Hub,Accessories,Online,4,54.48,217.92
+10735,2025-12-19,C040,East,Laptop Pro 14,Electronics,Partner,4,1230.56,4922.24
+10736,2025-12-25,C017,East,Ergonomic Chair,Furniture,Retail,2,334.93,669.86
+10737,2025-12-13,C001,North,Noise-Cancel Headset,Audio,Partner,1,194.1,194.1
+10738,2025-12-15,C041,North,Basic Webcam,Accessories,Online,3,49.23,147.69
+10739,2025-12-28,C001,North,Standing Desk,Furniture,Online,2,571.59,1143.18
+10740,2025-12-20,C022,South,Standing Desk,Furniture,Online,2,563.31,1126.62
+10741,2025-12-28,C003,North,Noise-Cancel Headset,Audio,Online,3,190.21,570.63
+10742,2025-12-22,C014,East,4K Monitor,Electronics,Online,6,470.05,2820.3
+10743,2025-12-07,C002,South,Ergonomic Chair,Furniture,Online,2,358.93,717.86
+10744,2025-12-01,C057,North,4K Monitor,Electronics,Online,1,435.96,435.96
+10745,2025-12-19,C018,North,USB-C Hub,Accessories,Online,3,58.07,174.21
+10746,2025-12-27,C002,South,4K Monitor,Electronics,Online,1,408.14,408.14
+10747,2025-12-18,C047,North,Wireless Mouse,Accessories,Retail,1,27.67,27.67
+10748,2025-12-04,C044,South,USB-C Hub,Accessories,Online,2,53.28,106.56
+10749,2025-12-25,C033,South,Standing Desk,Furniture,Online,1,587.48,587.48
+10751,2025-12-10,C013,North,Wireless Mouse,Accessories,Online,1,27.76,27.76
+10752,2025-12-20,C057,North,4K Monitor,Electronics,Retail,1,432.51,432.51
+10753,2025-12-11,C048,East,Wireless Mouse,Accessories,Online,1,26.44,26.44
+10754,2025-12-15,C005,North,Ergonomic Chair,Furniture,Retail,2,334.8,669.6
+10756,2025-12-08,C003,North,Laptop Pro 14,Electronics,Retail,1,1193.46,1193.46
+10757,2025-12-16,C055,East,Wireless Mouse,Accessories,Retail,3,26.52,79.56
+10758,2025-12-03,C001,North,Noise-Cancel Headset,Audio,Online,4,194.74,778.96
+10759,2025-12-08,C028,East,Wireless Mouse,Accessories,Retail,1,27.45,27.45
+10760,2025-12-27,C013,North,4K Monitor,Electronics,Online,1,412.94,412.94
+10761,2025-12-28,C001,North,USB-C Hub,Accessories,Retail,3,57.31,171.93
+10763,2025-12-15,C056,West,4K Monitor,Electronics,Retail,2,443.89,887.78
+10764,2025-12-12,C030,East,Noise-Cancel Headset,Audio,Online,1,188.34,188.34
+10765,2025-12-12,C004,North,Wireless Mouse,Accessories,Online,2,28.02,56.04
+10766,2025-12-12,C003,North,Laptop Pro 14,Electronics,Online,5,1334.32,6671.6
+10767,2025-12-01,C021,North,Basic Webcam,Accessories,Retail,3,47.61,142.83
+10768,2025-12-18,C043,East,Standing Desk,Furniture,Online,4,556.04,2224.16
+10769,2025-12-08,C004,North,Noise-Cancel Headset,Audio,Online,1,203.83,203.83
+10770,2025-12-23,C011,North,Standing Desk,Furniture,Retail,1,594.2,594.2
+10771,2025-12-28,C005,North,Ergonomic Chair,Furniture,Online,2,335.72,671.44
+10772,2025-12-20,C002,South,Wireless Mouse,Accessories,Online,1,27.28,27.28
+10773,2025-12-18,C005,North,4K Monitor,Electronics,Online,1,407.44,407.44
+10774,2025-12-08,C058,South,Ergonomic Chair,Furniture,Online,2,352.16,704.32
+10775,2025-12-10,C001,North,Standing Desk,Furniture,Retail,5,569.82,2849.1
+10776,2025-12-27,C018,North,USB-C Hub,Accessories,Retail,1,56.02,56.02
+10777,2025-12-03,C003,North,Ergonomic Chair,Furniture,Retail,3,354.71,1064.13
+10778,2025-12-25,C003,North,Ergonomic Chair,Furniture,Retail,4,320.48,1281.92
+10780,2025-12-25,C060,North,Standing Desk,Furniture,Online,1,580.51,580.51
+10781,2025-12-11,C032,West,Standing Desk,Furniture,Online,1,567.14,567.14
+10782,2025-12-21,C037,West,Wireless Mouse,Accessories,Online,4,27.2,108.8
+10783,2025-12-21,C006,West,Laptop Pro 14,Electronics,Online,4,1191.1,4764.4
+10784,2025-12-13,C001,North,Ergonomic Chair,Furniture,Retail,2,344.71,689.42
+10785,2025-12-05,C001,North,Laptop Pro 14,Electronics,Online,1,1303.24,1303.24
+10786,2025-12-22,C002,South,4K Monitor,Electronics,Retail,1,437.77,437.77
+10787,2025-12-26,C055,East,Laptop Pro 14,Electronics,Online,5,1305.75,6528.75
+10788,2025-12-26,C017,East,USB-C Hub,Accessories,Retail,4,61.79,247.16
+10790,2025-12-16,C001,North,Noise-Cancel Headset,Audio,Retail,2,205.93,411.86
+10792,2025-12-15,C003,North,USB-C Hub,Accessories,Online,3,55.96,167.88
+10793,2025-12-09,C046,North,4K Monitor,Electronics,Retail,3,424.01,1272.03
+10794,2025-12-01,C014,East,Noise-Cancel Headset,Audio,Retail,3,201.0,603.0
+10795,2025-12-27,C006,West,Standing Desk,Furniture,Online,3,626.0,1878.0
+10797,2025-12-21,C003,North,Ergonomic Chair,Furniture,Online,3,330.99,992.97
+10798,2025-12-02,C002,South,Wireless Mouse,Accessories,Online,5,26.88,134.4
+10799,2025-12-21,C017,East,Wireless Mouse,Accessories,Partner,4,26.24,104.96
+10800,2025-12-01,C031,East,Ergonomic Chair,Furniture,Partner,4,351.68,1406.72
+10801,2025-12-15,C003,North,Basic Webcam,Accessories,Partner,3,50.22,150.66
+10802,2025-12-20,C001,North,Noise-Cancel Headset,Audio,Online,4,180.84,723.36
+10803,2025-12-03,C001,North,Wireless Mouse,Accessories,Partner,1,29.73,29.73
+10804,2025-12-07,C057,North,Wireless Mouse,Accessories,Retail,3,27.78,83.34
+10805,2025-12-18,C004,North,4K Monitor,Electronics,Online,3,441.71,1325.13
+10806,2025-12-04,C002,South,USB-C Hub,Accessories,Online,1,56.88,56.88
+10807,2025-12-22,C003,North,Noise-Cancel Headset,Audio,Online,1,194.17,194.17
+10808,2025-12-28,C060,North,Basic Webcam,Accessories,Online,4,51.43,205.72
+10809,2025-12-11,C040,East,Noise-Cancel Headset,Audio,Retail,2,203.76,407.52
+10810,2025-12-12,C023,East,Standing Desk,Furniture,Partner,1,606.0,606.0
+10811,2025-12-02,C014,East,Noise-Cancel Headset,Audio,Partner,4,179.11,716.44
+10812,2025-12-08,C026,East,4K Monitor,Electronics,Online,4,424.33,1697.32
+10813,2025-12-17,C005,North,Ergonomic Chair,Furniture,Retail,2,362.22,724.44
+10814,2025-12-09,C054,South,4K Monitor,Electronics,Online,3,414.61,1243.83
+10815,2025-12-10,C025,North,Standing Desk,Furniture,Online,3,562.12,1686.36
+10816,2025-12-06,C009,South,Standing Desk,Furniture,Online,2,610.34,1220.68
+10817,2025-12-10,C052,South,Wireless Mouse,Accessories,Online,1,28.69,28.69
+10818,2025-12-12,C044,South,Noise-Cancel Headset,Audio,Partner,2,202.11,404.22
+10819,2025-12-08,C012,East,Wireless Mouse,Accessories,Retail,3,29.88,89.64
+10820,2025-12-17,C048,East,Laptop Pro 14,Electronics,Online,1,1179.65,1179.65
+10821,2025-12-23,C021,North,4K Monitor,Electronics,Online,1,426.11,426.11

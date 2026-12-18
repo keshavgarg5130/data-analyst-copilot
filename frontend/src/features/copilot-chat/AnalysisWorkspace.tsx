@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Database, Loader2, MessageSquareCode, Send, Sparkles } from 'lucide-react';
+import { Database, Download, Loader2, MessageSquareCode, Send, Sparkles } from 'lucide-react';
 
 import type { ApiClientErrorShape } from '../../api/types';
 import type { ChartSpec } from '../../api/workspaceTypes';
@@ -10,16 +10,21 @@ import { Panel } from '../../components/ui/Panel';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useDatasets } from '../datasets/useDatasets';
 import { datasetRelationName, shortIdentifier } from '../../utils/dataset';
+import { downloadText, slugify } from '../../utils/format';
 import { ChatMessageItem } from './ChatMessageItem';
+import { buildSessionReport } from './exportReport';
 import { SessionSidebar } from './SessionSidebar';
 import { SqlRunner } from './SqlRunner';
 import { useCopilotSessions } from './useCopilotSessions';
 
 const STARTER_PROMPTS = [
-  'Summarize this dataset and highlight key quality issues.',
-  'Which columns have missing values, and how severe are they?',
-  'Show the top categories by a key metric.',
-  'Detect anomalies and explain the heuristic used.',
+  'Summarize the data and give me the key business insights.',
+  'Which region generated the highest revenue?',
+  'Show monthly sales trends.',
+  'Which products are underperforming?',
+  'What are the top five customers?',
+  'Generate SQL for this analysis.',
+  'Detect anomalies in the dataset and explain why they were flagged.',
 ];
 
 function describeSendError(error: ApiClientErrorShape): string {
@@ -168,6 +173,12 @@ export function AnalysisWorkspace({
     preferredDatasetIds.length > 0 &&
     (preferredDatasetIds.length !== detail.dataset_ids.length ||
       preferredDatasetIds.some((id) => !detail.dataset_ids.includes(id)));
+
+  const exportReport = () => {
+    if (!detail) return;
+    const names = new Map(contextOptions.map((option) => [option.id, option.label] as const));
+    downloadText(`${slugify(detail.title) || 'analysis'}-report.md`, buildSessionReport(detail, names), 'text/markdown');
+  };
 
   const applyWorkspaceSelection = async () => {
     if (!detail || sessions.updatingSession) {
@@ -367,6 +378,16 @@ export function AnalysisWorkspace({
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={exportReport}
+                    disabled={detail.messages.length === 0}
+                    title="Download this conversation as a Markdown report"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 px-2 py-1 text-[11px] font-medium text-slate-300 transition hover:border-slate-600 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Export report
+                  </button>
                   {sessions.updatingSession ? (
                     <span role="status" className="inline-flex items-center gap-1 text-[11px] text-slate-400">
                       <Loader2 className="h-3 w-3 animate-spin" />

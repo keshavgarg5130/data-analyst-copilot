@@ -1,4 +1,5 @@
 import json
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -6,6 +7,7 @@ from app.ai.agent.orchestrator import CopilotOrchestrator, build_system_prompt
 from app.ai.providers.base import LLMResponse, LLMToolCall
 from app.ai.providers.fake import FakeLLMProvider
 from app.ai.tools.registry import ToolContext, ToolRegistry, compact_tool_output
+from app.analytics.analytics_service import AnalyticsService
 from app.core.config import Settings
 from app.core.exceptions import AIInvalidOutputError, AIStepLimitError
 
@@ -274,3 +276,44 @@ def test_system_prompt_describes_every_dataset_and_multi_dataset_rules() -> None
     )
     assert "Multiple datasets" not in single
     assert "file-1.csv" in single
+
+
+def test_orchestrator_answers_from_gathered_results_when_budget_is_exhausted(
+    test_settings: Settings,
+) -> None:
+    settings = test_settings.model_copy(update={"max_agent_steps": 1})
+    registry = ToolRegistry()
+    provider = FakeLLMProvider(
+        [
+            LLMResponse(
+                model="fake",
+                tool_calls=[LLMToolCall(id="c1", name="get_dataset_schema", arguments={})],
+            ),
+            LLMResponse(model="fake", content="Partial answer from the schema."),
+        ]
+    )
+
+    analytics = MagicMock(spec=AnalyticsService)
+    analytics.get_schema.return_value = {"dataset_id": "d1", "filename": "sales.csv", "columns": []}
+
+    context = ToolContext(dataset_ids=["d1"], analytics_service=analytics)
+    orchestrator = CopilotOrchestrator(settings=settings, provider=provider, tool_registry=registry)
+
+    result = orchestrator.run("Summarize sales", [], context)
+
+    assert result.answer == "Partial answer from the schema."
+    assert any("tool-call budget" in note for note in result.limitations)
+    final_call = provider.calls[1]
+    assert final_call["tools"] == []
+    final_messages = final_call["messages"]
+    assert all(message.role != "tool" for message in final_messages)  # type: ignore[attr-defined]
+    assert "sales.csv" in final_messages[-1].content  # type: ignore[index]
+
+
+def test_system_prompt_asks_for_insights_method_sql_and_anomaly_reasons() -> None:
+    prompt = build_system_prompt(_context())
+
+    assert "Key insights" in prompt
+    assert "How I got this" in prompt
+    assert "```sql" in prompt
+    assert "why it was flagged" in prompt

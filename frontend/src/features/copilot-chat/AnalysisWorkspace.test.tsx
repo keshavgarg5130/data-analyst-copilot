@@ -207,14 +207,14 @@ describe('AnalysisWorkspace', () => {
     expect(await screen.findByRole('checkbox', { name: /sales\.csv/i })).toBeChecked();
     expect(titleInput).toHaveValue('');
     expect(
-      screen.getByRole('button', { name: /Summarize this dataset/i }),
+      screen.getByRole('button', { name: /Summarize the data and give me the key business insights/i }),
     ).toBeEnabled();
 
     await user.click(
-      screen.getByRole('button', { name: /Show the top categories by a key metric/i }),
+      screen.getByRole('button', { name: /Which region generated the highest revenue/i }),
     );
     expect(screen.getByLabelText(/ask a question about your datasets/i)).toHaveValue(
-      'Show the top categories by a key metric.',
+      'Which region generated the highest revenue?',
     );
   });
 

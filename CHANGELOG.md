@@ -8,11 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Assessment polish: answer format with direct answer, **Key insights** and **How I got this** (prompt `phase3-v3`), SQL shown in fenced blocks, anomaly explanations; safe Markdown rendering of answers with copy / "Open in SQL runner" for SQL blocks; collapsible "Analysis steps"; Markdown report export per Copilot session; starter questions from the assessment; AI model status in the sidebar; favicon and meta description.
+- Graceful tool-budget handling: the Copilot answers from gathered results (with a limitation note) instead of failing with `AI_STEP_LIMIT_EXCEEDED`.
+- `sample-data/` with synthetic `sales.csv`, `marketing.csv`, `customers.csv` and their generator.
+- README rewritten for reviewers: feature-to-requirement map, Mermaid architecture diagram, quick start, assumptions.
 - Multi-page workspace merged on top of Phase 3 ([ADR-0008](docs/decisions/0008-multi-page-workspace-on-phase-3.md)): routed Overview, AI Copilot, Datasets, Charts & Analytics, Data Quality and Settings pages; multi-file CSV upload with progress/retry; workspace dataset selection (cap 10) that seeds new Copilot sessions; suggested/pinned charts and chart builder over the analyze endpoint; data quality report from profile + IQR outliers; `GET /api/v1/system`.
-
 - `GET /api/v1/datasets/{dataset_id}/sample` (limit 1–20, capped by `MAX_PREVIEW_ROWS`) and a sample-rows preview under the dataset profile on the Datasets page.
 - "Pin to Charts & Analytics" on Copilot charts: the chart spec (including filters) is rebuilt from the persisted `generate_chart_data` arguments and re-computed by the backend on the Charts page, labelled "From AI Copilot".
 - "Use workspace selection" in the Copilot session context: applies the workspace dataset selection to the open session via `PATCH /sessions/{id}`, keeping the conversation.
+
+### Changed
+- `.env.example` ships an empty `GEMINI_API_KEY` instead of a placeholder value.
 
 ### Fixed
 - Copilot analyzed only the first of several selected datasets: the system prompt (`phase3-v2`) now describes every attached dataset (filename, relation, size, columns) and instructs analysis across all of them; Copilot tools return `DATASET_ID_REQUIRED` instead of silently defaulting to the first dataset when several are attached; the Copilot page shows a notice when the open session's datasets differ from the workspace selection.

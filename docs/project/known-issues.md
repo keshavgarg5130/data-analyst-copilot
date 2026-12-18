@@ -19,7 +19,6 @@
 
 - **No Cross-Dataset SQL Joins in the Copilot:** per [ADR-0007](../decisions/0007-phase-3-copilot-session-sql-guardrails.md) each SQL query is bound to one dataset; cross-file questions must use `compare_datasets`. In a live check, a ROAS question needing a join of two files hit `502 AI_STEP_LIMIT_EXCEEDED` after the join was rejected; single-dataset questions answered correctly.
 - **Multi-dataset turns use more tool calls:** analyzing several datasets runs tools per dataset; very broad questions over many datasets can reach `MAX_TOOL_CALLS` (default 12) or `MAX_AGENT_STEPS`.
-- **Step Limit Ends Without an Answer:** when `MAX_AGENT_STEPS` is reached the turn fails with `502 AI_STEP_LIMIT_EXCEEDED` (no forced final answer from gathered results).
 - **Workspace Selection & Pinned Charts Are Per-Browser:** stored in `localStorage` (`dac.selection`, `dac.pinnedCharts`); see [ADR-0008](../decisions/0008-multi-page-workspace-on-phase-3.md).
 - **Chart Limits:** charts are capped at 50 groups/points (backend limit); no ratio (e.g. ROAS) aggregation in the chart builder.
 
@@ -31,6 +30,8 @@
 
 ## Resolved Issues
 
+- **Step limit ended without an answer:** when `MAX_AGENT_STEPS`/`MAX_TOOL_CALLS` is exhausted after at least one successful tool call, the orchestrator now makes one tool-free final call over the gathered results and adds a limitation note; `502 AI_STEP_LIMIT_EXCEEDED` remains only when no tool succeeded.
+- **AI answers rendered as raw Markdown:** assistant messages now use a safe built-in Markdown renderer (no HTML injection).
 - **Copilot analyzed only the first of several selected datasets:** the system prompt listed bare dataset IDs with the first marked active, and tools silently defaulted to the first dataset when `dataset_id` was omitted. The prompt (`phase3-v2`) now describes every attached dataset and asks for analysis across all of them; tools require an explicit `dataset_id` when several are attached. The Copilot page also flags when the open session's datasets differ from the workspace selection.
 - **Date-grain buckets returned as timestamps on DuckDB 1.5:** `DATE_TRUNC` over `TIMESTAMP` returned `2026-01-01T00:00:00`, failing two analytics tests; buckets are now `CAST(... AS DATE)`.
 - **mypy failed on Python ≥3.10 dependencies:** `python_version = "3.9"` made mypy parse installed pydantic (3.10+ syntax) as invalid; the pin was removed (3.9 syntax is still enforced by ruff `target-version = "py39"`).
