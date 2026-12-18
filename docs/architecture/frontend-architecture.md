@@ -1,10 +1,10 @@
 # Frontend Architecture
 
-> **Status:** Multi-page workspace implemented (`React + Vite + TypeScript + Tailwind CSS + Recharts + react-router-dom + Vitest`): six routed pages under a shared `AppShell`, workspace-wide dataset selection synced to the backend session ([ADR-0006](../decisions/0006-frontend-routing-and-workspace-state.md)). AI answers depend on the pending Gemini adapter. Follows [frontend/AGENTS.md](../../frontend/AGENTS.md).
+> **Status:** Phases 1–3 implemented (`React + Vite + TypeScript + Tailwind CSS + Recharts + Vitest`) including health status, CSV dataset workspace, sessions/Copilot chat, persisted artifacts, chart rendering, result tables, and direct SQL runner. Live Gemini calls and Docker runtime remain unverified. Follows [frontend/AGENTS.md](../../frontend/AGENTS.md).
 
 ---
 
-## 1. Feature-Based Directory Layout (Actual Phase 1 + Planned Extensions)
+## 1. Feature-Based Directory Layout (Actual Phases 1–3)
 
 ```text
 frontend/
@@ -14,38 +14,52 @@ frontend/
 ├── vite.config.ts               # Vite + Tailwind plugin + Vitest jsdom config
 ├── Dockerfile                   # Multi-stage Node 22 build + Nginx static server
 ├── src/
-│   ├── main.tsx                 # React root mount
+│   ├── main.tsx                 # React root mount inside BrowserRouter (v7 future flags)
 │   ├── index.css                # Tailwind CSS v4 entrypoint
-│   ├── App.tsx                  # Route table under AppShell + WorkspaceProvider
+│   ├── App.tsx                  # WorkspaceProvider + routes inside AppShell (ADR-0008)
 │   ├── api/
 │   │   ├── client.ts            # Fetch wrapper, VITE_API_BASE_URL, ApiClientError
-│   │   ├── types.ts             # Shared TypeScript DTOs & AsyncState union
-│   │   ├── health.ts            # /api/v1/health
-│   │   ├── datasets.ts          # upload (XHR progress), list, detail, delete, quality, charts
-│   │   ├── sessions.ts          # sessions, selection sync, questions
-│   │   └── system.ts            # /api/v1/system
+│   │   ├── types.ts             # Shared TypeScript DTOs incl. dataset, session, chat, chart/table, SQL types
+│   │   ├── health.ts            # /api/v1/health endpoint wrapper
+│   │   ├── datasets.ts          # /api/v1/datasets endpoint wrappers
+│   │   ├── sessions.ts          # /api/v1/sessions CRUD, /messages, /sql wrappers
+│   │   ├── system.ts            # /api/v1/system (non-secret config)
+│   │   ├── workspace.ts         # listAllDatasets, upload with progress (XHR), analyze chart/anomalies
+│   │   └── workspaceTypes.ts    # ChartSpec, AnomalyReport, SystemInfo
 │   ├── pages/
-│   │   └── *Page.tsx            # Overview, Copilot, Datasets, Charts, Quality, Settings, NotFound
+│   │   └── OverviewPage, CopilotPage, DatasetsPage, ChartsPage, QualityPage, SettingsPage, NotFoundPage
 │   ├── features/
-│   │   ├── workspace/           # WorkspaceContext (datasets, selection, session, pins, chat)
-│   │   ├── charts/              # ChartRenderer, ChartCard, ChartBuilder
-│   │   ├── datasets/            # UploadPanel, useMultiUpload, DatasetSelector, DatasetTable, DatasetProfile
-│   │   └── layout/              # AppShell, Sidebar, Header, navigation
+│   │   ├── layout/              # AppShell, Sidebar (NavLink), Header, navigation
+│   │   ├── workspace/           # WorkspaceContext (datasets, selection, pinned charts), storage
+│   │   ├── datasets/            # UploadPanel, useMultiUpload, DatasetTable, DatasetSelector,
+│   │   │                        # DatasetProfilePanel, DatasetProfileView, useDatasets
+│   │   ├── charts/              # ChartRenderer, ChartCard, ChartBuilder, suggestions (planner)
+│   │   ├── quality/             # buildQuality (report from profile + IQR outliers)
+│   │   └── copilot-chat/        # useCopilotSessions, AnalysisWorkspace, SessionSidebar, ChatMessageItem,
+│   │                            # ToolActivity, ResultTable, SqlRunner + tests
+│   ├── utils/
+│   │   ├── format.ts            # Number/percentage/bytes/date formatting helpers
+│   │   ├── dataset.ts           # datasetRelationName, shortIdentifier
+│   │   └── errors.ts            # toErrorShape helper
 │   ├── components/
-│   │   └── ui/                  # Button, Panel, PageHeader, StatCard, Modal, Skeleton, EmptyState, ErrorBanner, StatusBadge
-│   ├── hooks/                   # useBackendHealth, useAsync, useSystemInfo
-│   └── utils/format.ts          # number/date/bytes formatting, CSV export
-└── tests/                       # setup (Recharts sizing mock), fixtures, page/feature tests
+│   │   ├── ui/                  # Panel, StatusBadge, EmptyState, ErrorBanner, Button, Modal, PageHeader, StatCard, Skeleton
+│   │   └── charts/              # ChartCard powered by Recharts (bar/line/pie/scatter/histogram)
+│   └── hooks/
+│       ├── useBackendHealth.ts  # Health polling/refresh hook with AbortController
+│       ├── useAsync.ts          # Abortable loader hook
+│       └── useSystemInfo.ts     # /api/v1/system
+└── tests/
+    ├── setup.ts                 # Vitest + jest-dom + ResizeObserver polyfill + fixed-size ResponsiveContainer
+    └── *.test.tsx               # Page-level tests (navigation, selection, upload, charts, quality, copilot)
 ```
 
 ---
 
 ## 2. Pages, Features & Component Rules
 
-- **Routing:** `react-router-dom` v6 — `/`, `/copilot`, `/datasets`, `/charts`, `/quality`, `/settings`, plus a not-found route, all nested in `AppShell` (sidebar `NavLink`s, header with active-dataset indicator and API status).
-- **Workspace state:** `WorkspaceProvider` (`src/features/workspace/`) owns the dataset list, `selectedIds`/`activeId` (persisted via `PUT /sessions/{id}/datasets`; only the session ID lives in `localStorage`), pinned chart specs and the chat transcript (per-session `localStorage`).
+- **Routing (`src/App.tsx`, [ADR-0008](../decisions/0008-multi-page-workspace-on-phase-3.md)):** `react-router-dom` routes inside `features/layout/AppShell` (sidebar + header): `/` Overview, `/copilot` AI Copilot (phase 3 `AnalysisWorkspace`), `/datasets` (multi-upload, selection table, profile via `DatasetProfileView`), `/charts` (suggestions, builder, pinned charts), `/quality`, `/settings`, plus a not-found route.
 - **Pages (`src/pages/`):** Compose feature modules and define high-level layout—pages contain minimal state logic.
-- **Feature Modules (`src/features/<feature>/`):** Encapsulate feature-specific components, custom hooks (e.g., `useDatasets.ts`, `useCopilotQuery.ts`), and co-located `*.test.tsx` tests.
+- **Feature Modules (`src/features/<feature>/`):** Encapsulate feature-specific components, custom hooks (e.g., `useDatasets.ts`, `useCopilotSessions.ts`), and co-located `*.test.tsx` tests.
 - **Presentational Components (`src/components/` & leaf components):** Accept explicit typed props, avoid direct API calls, and handle rendering cleanly for `loading`, `empty`, `error`, and `success` states.
 
 ---
@@ -66,7 +80,8 @@ frontend/
 | State Category | Mechanism | Examples |
 | :--- | :--- | :--- |
 | **Server State** | Feature hooks with explicit refresh/invalidation (or TanStack Query if adopted via ADR) | Dataset list, schema profile, session list, message history |
-| **Navigation / URL State** | React Router params / search params | Active `datasetId` and `sessionId` |
+| **Workspace State** | `features/workspace/WorkspaceContext.tsx` (React context, persisted to `localStorage`) | Dataset list, selected/active datasets (cap 10), pinned chart specs |
+| **Copilot Session State** | `features/copilot-chat/useCopilotSessions.ts` | Selected session, messages, SQL runs |
 | **Local Ephemeral UI State** | `useState` / `useReducer` inside nearest feature component | Upload progress, prompt input draft, SQL editor toggle, active result tab |
 
 ---
@@ -74,7 +89,7 @@ frontend/
 ## 5. UX Guardrails & Security on the Client
 
 1. **Mandatory 4-State Handling:** Every async view explicitly implements loading indicators, empty guidance, actionable error banners with retry, and truncated-row notices (`truncated: true`).
-2. **XSS Prevention:** Render LLM explanations and dataset cell values using escaped React text nodes or a sanitized Markdown renderer without raw HTML execution (`dangerouslySetInnerHTML` is forbidden).
+2. **XSS Prevention:** Render LLM explanations and dataset cell values using escaped React text nodes (plain text; no Markdown/HTML renderer) without raw HTML execution (`dangerouslySetInnerHTML` is forbidden).
 3. **Zero Client Secrets:** Only public `VITE_*` variables are referenced in `frontend/`; Gemini API calls never originate from the browser.
 
 ---

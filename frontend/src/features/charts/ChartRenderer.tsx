@@ -17,7 +17,7 @@ import {
   YAxis,
 } from 'recharts';
 
-import type { ChartResponse } from '../../api/types';
+import type { ChartData } from '../../api/types';
 import { formatCompact, round } from '../../utils/format';
 
 export const SERIES_COLORS = ['#818cf8', '#34d399', '#fbbf24', '#f472b6', '#38bdf8', '#a78bfa', '#fb923c', '#94a3b8'];
@@ -43,8 +43,8 @@ interface XYPoint {
 const isFiniteNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
 /** Drop malformed points so invalid backend payloads can never crash rendering. */
-export function sanitizeChart(chart: ChartResponse): { categorical: CategoricalPoint[]; xy: XYPoint[] } {
-  const data = Array.isArray(chart.data) ? chart.data : [];
+export function sanitizeChart(chart: ChartData): { categorical: CategoricalPoint[]; xy: XYPoint[] } {
+  const data = (Array.isArray(chart.data) ? chart.data : []).filter((p) => typeof p === 'object' && p !== null);
   if (chart.chart_type === 'scatter') {
     return {
       categorical: [],
@@ -63,7 +63,7 @@ const tick = (v: unknown) => (isFiniteNumber(v) ? formatCompact(v) : String(v));
 const fmtValue = (v: unknown) => (isFiniteNumber(v) ? round(v, 4).toLocaleString() : String(v));
 
 interface ChartRendererProps {
-  chart: ChartResponse;
+  chart: ChartData;
   height?: number;
 }
 
@@ -80,8 +80,8 @@ export function ChartRenderer({ chart, height = 260 }: ChartRendererProps) {
     );
   }
 
-  const xLabel = { value: chart.x_label, position: 'insideBottom', offset: -4, fill: '#64748b', fontSize: 11 } as const;
-  const yLabel = { value: chart.y_label, angle: -90, position: 'insideLeft', fill: '#64748b', fontSize: 11, style: { textAnchor: 'middle' } } as const;
+  const xLabel = { value: chart.x_label ?? undefined, position: 'insideBottom', offset: -4, fill: '#64748b', fontSize: 11 } as const;
+  const yLabel = { value: chart.y_label ?? undefined, angle: -90, position: 'insideLeft', fill: '#64748b', fontSize: 11, style: { textAnchor: 'middle' } } as const;
   const margin = { top: 8, right: 12, left: 8, bottom: 16 };
 
   let body: JSX.Element;
@@ -93,7 +93,7 @@ export function ChartRenderer({ chart, height = 260 }: ChartRendererProps) {
           <XAxis dataKey="label" {...AXIS} label={xLabel} minTickGap={16} />
           <YAxis {...AXIS} tickFormatter={tick} label={yLabel} width={64} />
           <Tooltip {...TOOLTIP_STYLE} formatter={fmtValue} />
-          <Line type="monotone" dataKey="value" name={chart.y_label} stroke={SERIES_COLORS[0]} strokeWidth={2} dot={categorical.length <= 40} isAnimationActive={false} />
+          <Line type="monotone" dataKey="value" name={chart.y_label ?? undefined} stroke={SERIES_COLORS[0]} strokeWidth={2} dot={categorical.length <= 40} isAnimationActive={false} />
         </LineChart>
       );
       break;
@@ -114,8 +114,8 @@ export function ChartRenderer({ chart, height = 260 }: ChartRendererProps) {
       body = (
         <ScatterChart margin={margin}>
           <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-          <XAxis type="number" dataKey="x" name={chart.x_label} {...AXIS} tickFormatter={tick} label={xLabel} />
-          <YAxis type="number" dataKey="y" name={chart.y_label} {...AXIS} tickFormatter={tick} label={yLabel} width={64} />
+          <XAxis type="number" dataKey="x" name={chart.x_label ?? undefined} {...AXIS} tickFormatter={tick} label={xLabel} />
+          <YAxis type="number" dataKey="y" name={chart.y_label ?? undefined} {...AXIS} tickFormatter={tick} label={yLabel} width={64} />
           <Tooltip {...TOOLTIP_STYLE} formatter={fmtValue} cursor={{ strokeDasharray: '3 3' }} />
           <Scatter data={xy} fill={SERIES_COLORS[0]} fillOpacity={0.7} isAnimationActive={false} />
         </ScatterChart>
@@ -130,7 +130,7 @@ export function ChartRenderer({ chart, height = 260 }: ChartRendererProps) {
           <XAxis dataKey="label" {...AXIS} label={xLabel} interval="preserveStartEnd" minTickGap={8} />
           <YAxis {...AXIS} tickFormatter={tick} label={yLabel} width={64} />
           <Tooltip {...TOOLTIP_STYLE} formatter={fmtValue} cursor={{ fill: '#1e293b' }} />
-          <Bar dataKey="value" name={chart.y_label} fill={SERIES_COLORS[0]} radius={chart.chart_type === 'histogram' ? 0 : [4, 4, 0, 0]} isAnimationActive={false} />
+          <Bar dataKey="value" name={chart.y_label ?? undefined} fill={SERIES_COLORS[0]} radius={chart.chart_type === 'histogram' ? 0 : [4, 4, 0, 0]} isAnimationActive={false} />
         </BarChart>
       );
   }
@@ -145,10 +145,11 @@ export function ChartRenderer({ chart, height = 260 }: ChartRendererProps) {
 }
 
 /** Flatten chart points for CSV export / table view. */
-export function chartRows(chart: ChartResponse): { headers: string[]; rows: Array<Array<string | number>> } {
+export function chartRows(chart: ChartData): { headers: string[]; rows: Array<Array<string | number>> } {
   const { categorical, xy } = sanitizeChart(chart);
+  const headers = [chart.x_label ?? 'x', chart.y_label ?? 'y'];
   if (chart.chart_type === 'scatter') {
-    return { headers: [chart.x_label, chart.y_label], rows: xy.map((p) => [p.x, p.y]) };
+    return { headers, rows: xy.map((p) => [p.x, p.y]) };
   }
-  return { headers: [chart.x_label, chart.y_label], rows: categorical.map((p) => [p.label, p.value]) };
+  return { headers, rows: categorical.map((p) => [p.label, p.value]) };
 }

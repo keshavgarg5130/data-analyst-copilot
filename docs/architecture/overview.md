@@ -1,6 +1,6 @@
 # Architecture Overview
 
-> **Status:** Approved Target Design (Pre-Implementation). Application source code under `backend/app/` and `frontend/src/` has not been implemented yet. See [docs/project/feature-status.md](../project/feature-status.md) and [docs/project/agent-handoff.md](../project/agent-handoff.md).
+> **Status:** Phases 1–3 implemented and verified offline (health probes, CSV-only datasets, sessions, Copilot orchestration with mocked AI, read-only SQL guardrails/analytics, frontend chat/results/charts/SQL runner). Live Gemini and Docker Compose runtime remain unverified. See [docs/project/feature-status.md](../project/feature-status.md) and [docs/project/agent-handoff.md](../project/agent-handoff.md).
 
 ---
 
@@ -8,8 +8,8 @@
 
 **Data Analyst Copilot** uses a **modular monolith** architecture ([ADR-0001](../decisions/0001-modular-monolith.md)) paired with **feature-based domain boundaries**:
 
-- **Backend (FastAPI):** Single deployable Python service organized by strict technical layers (`api -> services -> repositories / analytics / ai`) with cohesive domain modules (`datasets`, `sessions`, `copilot`, `queries`). This keeps deployment simple while allowing clean extraction of heavy analytical or AI workloads later if scale demands it.
-- **Frontend (React + Vite + TypeScript):** Feature-sliced SPA (`src/features/datasets`, `src/features/sessions`, `src/features/copilot-chat`, `src/features/query-results`, `src/features/charts`) supported by shared UI primitives (`src/components/`) and a centralized typed HTTP client (`src/api/`).
+- **Backend (FastAPI):** Single deployable Python service organized by strict technical layers (`api -> services -> repositories / analytics / ai`) with cohesive domain modules for datasets, analytics/sessions, and Copilot/tools. This keeps deployment simple while allowing clean extraction of heavy analytical or AI workloads later if scale demands it.
+- **Frontend (React + Vite + TypeScript):** Feature-sliced SPA (`src/features/datasets`, `src/features/copilot-chat`, plus shared results/charts under `src/features/copilot-chat/` and `src/components/charts/`) supported by shared UI primitives (`src/components/`) and a centralized typed HTTP client (`src/api/`).
 
 ---
 
@@ -53,10 +53,10 @@
 | :--- | :--- | :--- |
 | **Web Workspace (`frontend/`)** | React, Vite, TypeScript, Tailwind CSS, Recharts | File upload UI, dataset schema/profile viewer, session chat interface, SQL preview/editor, tabular result grid, and chart rendering. |
 | **API Transport (`backend/app/api/`)** | FastAPI, Pydantic v2 | Route binding, request parsing, multipart upload streaming, dependency injection, HTTP status mapping, and unified error envelopes. |
-| **Domain Services (`backend/app/services/`)** | Python 3.11+ | Dataset ingestion lifecycle, session state transitions, direct SQL execution, and coordinating persistence with analytics. |
-| **Agent Orchestrator (`backend/app/ai/`)** | Google Gemini SDK + Adapter | Context assembly, bounded tool-calling loop, structured output parsing, provider abstraction, retries, and timeouts ([ADR-0003](../decisions/0003-gemini-provider-abstraction.md)). |
-| **Analytics Engine (`backend/app/analytics/`)** | DuckDB + Pandas | Schema inference, column summary profiling, safe read-only SQL validation, isolated DuckDB execution with row/timeout limits. |
-| **Metadata Persistence (`backend/app/repositories/`, `models/`)** | SQLite + SQLAlchemy 2.0 | Durable storage of dataset metadata, schemas, analysis sessions, conversation messages, and query execution logs. |
+| **Domain Services (`backend/app/services/`)** | Python 3.9+ (Docker 3.11) | Dataset ingestion lifecycle, session state transitions, Copilot turn persistence, direct SQL execution, and coordinating persistence with analytics. |
+| **Agent Orchestrator (`backend/app/ai/`)** | Google Gemini SDK + Adapter | Bounded tool-calling loop over an 8-tool registry, untrusted-data delimiters, provider abstraction with retries/timeouts, and artifact extraction ([ADR-0003](../decisions/0003-gemini-provider-abstraction.md), [ADR-0005](../decisions/0005-controlled-tool-execution.md), [ADR-0007](../decisions/0007-phase-3-copilot-session-sql-guardrails.md)). |
+| **Analytics Engine (`backend/app/analytics/`)** | DuckDB + Pandas + SQLGlot | Schema inference, column profiling, safe read-only SQL AST validation, isolated DuckDB execution with row/timeout limits, structured aggregate/compare/anomaly/chart helpers. |
+| **Metadata Persistence (`backend/app/repositories/`, `models/`)** | SQLite + SQLAlchemy 2.0 | Durable storage of dataset metadata, analysis sessions, and conversation messages with embedded tool/table/chart artifacts (separate query-execution audit log deferred). |
 | **Runtime Packaging** | Docker + Compose | Reproducible local and containerized builds with persistent volumes for uploaded datasets, DuckDB workspaces, and SQLite. |
 
 ---
@@ -64,7 +64,7 @@
 ## 4. Technology Choices Rationale
 
 - **FastAPI + Pydantic v2:** Strong runtime validation, automatic OpenAPI contract generation, async I/O with threadpool offloading for synchronous DuckDB/Pandas work.
-- **DuckDB + Pandas:** In-process vectorized SQL analytics over CSV/Parquet without standing up a separate OLAP cluster, combined with Pandas for flexible ingestion profiling.
+- **DuckDB + Pandas:** In-process vectorized SQL analytics without standing up a separate OLAP cluster, combined with Pandas for flexible ingestion profiling. Phase 2 currently ingests CSV only; Parquet support is deferred ([ADR-0006](../decisions/0006-csv-only-phase-2-ingestion.md)).
 - **SQLite + SQLAlchemy 2.0:** Zero-infrastructure transactional persistence for metadata and chat history with clean repository boundaries so migrating to PostgreSQL later requires minimal rework.
 - **React + Vite + TypeScript:** Fast development feedback, strict static typing aligned with backend DTOs, and component/hook testability via Vitest.
 - **Google Gemini API (Abstracted):** Structured JSON output and tool-calling support wrapped behind a `LLMProvider` protocol so models or vendors remain swappable.

@@ -2,20 +2,7 @@
 
 An AI-assisted data analyst platform built with **React + Vite + TypeScript**, **Python + FastAPI**, **Pandas + DuckDB**, **SQLite + SQLAlchemy**, **Google Gemini API**, and **Docker**.
 
-> **Project Status:** Dataset ingestion, profiling, data quality, computed charts, multi-dataset analysis sessions and a Gemini-powered Copilot (tool-calling agent with read-only SQL across selected datasets) are implemented behind a six-page React workspace. Set `GEMINI_API_KEY` in `.env` to enable Copilot answers. See [docs/project/feature-status.md](docs/project/feature-status.md).
-
-## Using the Workspace
-
-| Page | Route | What it does |
-| :--- | :--- | :--- |
-| Overview | `/` | Dataset/row/column totals, recent uploads and sessions, quick links |
-| AI Copilot | `/copilot` | Ask questions across all selected datasets; answers show the SQL, result table and optional chart (needs `GEMINI_API_KEY`) |
-| Datasets | `/datasets` | Upload several CSVs at once (picker or drag-and-drop), select/activate/delete datasets, view column profiles and sample rows |
-| Charts & Analytics | `/charts` | Charts computed from your data: suggestions per selected dataset, chart builder, pinned charts, expand and CSV export |
-| Data Quality | `/quality` | Missing values, duplicates, unique counts, outliers per dataset |
-| Settings | `/settings` | Workspace session, AI provider status, backend limits |
-
-The dataset selection (and the active dataset) is shared by every page and saved in the backend analysis session, so it survives navigation and refreshes.
+> **Project Status:** Phases 1–3 Complete (offline/mocked AI verification). The FastAPI backend and React + Vite + TypeScript + Tailwind + Recharts frontend provide health probes, CSV dataset upload/profiling/management, persistent analysis sessions, a bounded Gemini tool-calling Copilot orchestrator (requires `GEMINI_API_KEY`, otherwise returns `501 AI_PROVIDER_NOT_CONFIGURED`), read-only DuckDB SQL validation/execution with timeout/row caps, direct session SQL re-run, result tables, and Recharts visualizations. The UI is a six-page workspace (Overview, AI Copilot, Datasets with multi-file upload and dataset selection, Charts & Analytics, Data Quality, Settings). Parquet ingestion and dataset sample-row preview UI are deferred; Docker Compose remains unverified; a live Gemini single-dataset turn was verified on 2026-12-18. See [docs/project/feature-status.md](docs/project/feature-status.md).
 
 ## Start Here
 

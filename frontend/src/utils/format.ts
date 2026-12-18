@@ -1,39 +1,68 @@
-const numberFormat = new Intl.NumberFormat('en-US');
-const compactFormat = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
-
 export function formatNumber(value: number): string {
-  return numberFormat.format(value);
+  if (!Number.isFinite(value)) {
+    return '—';
+  }
+  return new Intl.NumberFormat('en-US').format(value);
 }
 
-export function formatCompact(value: number): string {
-  return Math.abs(value) >= 10000 ? compactFormat.format(value) : formatNumber(round(value));
+export function formatMetricNumber(value: number | null): string {
+  if (value === null || !Number.isFinite(value)) {
+    return '—';
+  }
+  return new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(value);
 }
+
+export function formatPercentage(value: number): string {
+  if (!Number.isFinite(value)) {
+    return '—';
+  }
+  return `${Number(value.toFixed(2))}%`;
+}
+
+export function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) {
+    return '—';
+  }
+  if (bytes < 1024) {
+    return `${formatNumber(bytes)} B`;
+  }
+  const units = ['KB', 'MB', 'GB', 'TB'];
+  let size = bytes / 1024;
+  let unitIndex = 0;
+  while (size >= 1024 && unitIndex < units.length - 1) {
+    size /= 1024;
+    unitIndex += 1;
+  }
+  const unit = units[unitIndex] ?? 'KB';
+  return `${Number(size.toFixed(2))} ${unit}`;
+}
+
+export function formatDateTime(isoTimestamp: string): string {
+  const date = new Date(isoTimestamp);
+  if (Number.isNaN(date.getTime())) {
+    return isoTimestamp;
+  }
+  return new Intl.DateTimeFormat('en-US', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(date);
+}
+
+const compactFormat = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
 
 export function round(value: number, digits = 2): number {
   const f = 10 ** digits;
   return Math.round(value * f) / f;
 }
 
-export function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-export function formatDateTime(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+export function formatCompact(value: number): string {
+  return Math.abs(value) >= 10000 ? compactFormat.format(value) : formatNumber(round(value));
 }
 
 export function formatCell(value: unknown): string {
   if (value === null || value === undefined) return '—';
   if (typeof value === 'number') return Number.isInteger(value) ? String(value) : String(round(value, 4));
+  if (typeof value === 'object') return JSON.stringify(value);
   return String(value);
 }
 

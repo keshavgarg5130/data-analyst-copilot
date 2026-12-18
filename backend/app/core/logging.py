@@ -8,10 +8,13 @@ from typing import Any
 request_id_ctx: ContextVar[str] = ContextVar("request_id", default="-")
 
 _REDACTED_FIELDS = ("api_key", "gemini_api_key", "authorization", "password", "token", "secret")
+_SAFE_NUMERIC_TOKEN_FIELDS = {"prompt_tokens", "completion_tokens", "total_tokens"}
 
 
 def _redact_value(key: str, value: Any) -> Any:
     lowered = key.lower()
+    if lowered in _SAFE_NUMERIC_TOKEN_FIELDS and isinstance(value, int):
+        return value
     if any(sensitive in lowered for sensitive in _REDACTED_FIELDS):
         return "[REDACTED]"
     return value

@@ -27,26 +27,55 @@ export interface ApiClientErrorShape {
   requestId?: string;
 }
 
-export type ColumnKind = 'numeric' | 'temporal' | 'boolean' | 'text';
-export type CellValue = string | number | boolean | null;
+export type DatasetJsonScalar = string | number | boolean | null;
+
+export interface DatasetColumn {
+  name: string;
+  dtype: string;
+  semantic_type: string;
+}
+
+export interface NumericStats {
+  min: number | null;
+  max: number | null;
+  mean: number | null;
+  median: number | null;
+  std: number | null;
+}
+
+export interface TopValue {
+  value: DatasetJsonScalar;
+  count: number;
+}
+
+export interface CategoricalStats {
+  unique_count: number;
+  top_values: TopValue[];
+}
 
 export interface ColumnProfile {
   name: string;
   dtype: string;
-  kind: ColumnKind;
-  null_count: number;
-  distinct_count: number;
-  min?: CellValue;
-  max?: CellValue;
-  mean?: number | null;
+  semantic_type: string;
+  missing_count: number;
+  missing_percentage: number;
+  unique_count: number;
+  date_like: boolean;
+  numeric_stats: NumericStats | null;
+  categorical_stats: CategoricalStats | null;
+}
+
+export interface DatasetProfile {
+  row_count: number;
+  column_count: number;
+  duplicate_row_count: number;
+  columns: ColumnProfile[];
 }
 
 export interface DatasetSummary {
   id: string;
-  name: string;
-  original_filename: string;
-  file_format: string;
-  file_size_bytes: number;
+  filename: string;
+  file_size: number;
   row_count: number;
   column_count: number;
   created_at: string;
@@ -54,142 +83,144 @@ export interface DatasetSummary {
 }
 
 export interface DatasetDetail extends DatasetSummary {
-  columns: ColumnProfile[];
-  sample_rows: CellValue[][];
+  columns: DatasetColumn[];
+  profile: DatasetProfile;
 }
 
-export interface Paginated<T> {
-  items: T[];
+export interface DatasetListResponse {
+  items: DatasetSummary[];
   total: number;
   limit: number;
   offset: number;
 }
 
-export interface ColumnQuality {
-  name: string;
-  dtype: string;
-  kind: string;
-  null_count: number;
-  null_pct: number;
-  distinct_count: number;
-  outlier_count: number | null;
-  lower_bound: number | null;
-  upper_bound: number | null;
-}
+export type JsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | JsonValue[]
+  | { [key: string]: JsonValue };
 
-export interface QualityFinding {
-  kind: string;
-  severity: 'info' | 'warning' | 'critical';
-  column: string | null;
-  count: number;
-  message: string;
-}
-
-export interface DatasetQuality {
-  dataset_id: string;
-  dataset_name: string;
-  row_count: number;
-  column_count: number;
-  duplicate_row_count: number;
-  missing_cell_count: number;
-  missing_cell_pct: number;
-  columns: ColumnQuality[];
-  findings: QualityFinding[];
-}
-
-export type ChartType = 'bar' | 'line' | 'pie' | 'scatter' | 'histogram';
-export type Aggregation = 'sum' | 'avg' | 'count' | 'min' | 'max' | 'ratio';
-export type TimeGrain = 'day' | 'week' | 'month' | 'quarter' | 'year';
-
-export interface ChartRequest {
-  chart_type: ChartType;
-  x_field: string;
-  y_field?: string | null;
-  denominator_field?: string | null;
-  aggregation?: Aggregation;
-  time_grain?: TimeGrain | null;
-  bins?: number;
-  limit?: number;
-  title?: string | null;
-}
+export type TableRow = Record<string, JsonValue>;
 
 export interface ChartPoint {
-  x: string | number | null;
-  y: number | null;
+  x: JsonValue;
+  y: JsonValue;
+  [key: string]: JsonValue;
 }
 
-export interface ChartResponse {
-  chart_type: ChartType;
-  title: string;
-  dataset_id: string;
-  dataset_name: string;
-  x_field: string;
-  y_field: string | null;
-  x_label: string;
-  y_label: string;
+export interface ChartSeries {
+  name: string;
+  data: ChartPoint[];
+}
+
+export interface ChartData {
+  dataset_id: string | null;
+  chart_type: string;
+  title: string | null;
+  x_label: string | null;
+  y_label: string | null;
+  series: ChartSeries[];
   data: ChartPoint[];
   truncated: boolean;
-  spec: ChartRequest;
-  rationale?: string | null;
 }
 
-export interface ChartSuggestions {
-  dataset_id: string;
-  dataset_name: string;
-  charts: ChartResponse[];
+export interface TableData {
+  dataset_id?: string | null;
+  columns: string[];
+  rows: TableRow[];
+  row_count: number;
+  truncated: boolean;
 }
 
-export interface AnalysisSession {
+export interface ChatToolCall {
+  id: string;
+  name: string;
+  arguments?: Record<string, JsonValue> | null;
+}
+
+export interface ChatToolResult {
+  name: string;
+  status: 'success' | 'error';
+  summary: string;
+  error_code?: string | null;
+  error_message?: string | null;
+}
+
+export interface ChatMessage {
+  id: string;
+  session_id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  tool_calls?: ChatToolCall[] | null;
+  tool_results?: ChatToolResult[] | null;
+  chart_data?: ChartData | null;
+  table_data?: TableData | null;
+  assumptions?: string[] | null;
+  limitations?: string[] | null;
+  created_at: string;
+}
+
+export interface SessionSummary {
   id: string;
   title: string;
   dataset_ids: string[];
-  active_dataset_id: string | null;
+  message_count: number;
   created_at: string;
   updated_at: string;
 }
 
-export interface ResultColumn {
-  name: string;
-  dtype: string;
-}
-
-export interface QueryResponse {
-  message_id: string;
-  answer: string;
-  model: string;
-  dataset_ids: string[];
-  active_dataset_id: string | null;
-  steps: number;
-  sql: string | null;
-  columns: ResultColumn[] | null;
-  rows: CellValue[][] | null;
-  row_count: number | null;
-  truncated: boolean;
-  chart: ChartResponse | null;
-  chart_spec: Record<string, unknown> | null;
-}
-
-export interface SessionMessage {
+export interface SessionDetail {
   id: string;
-  role: 'user' | 'assistant';
-  content: string;
+  title: string;
   dataset_ids: string[];
-  sql: string | null;
-  columns: ResultColumn[] | null;
-  rows: CellValue[][] | null;
-  truncated: boolean;
-  chart: ChartResponse | null;
-  chart_spec: Record<string, unknown> | null;
+  messages: ChatMessage[];
   created_at: string;
+  updated_at: string;
 }
 
-export interface SystemInfo {
-  app_name: string;
-  version: string;
-  environment: string;
-  llm_provider: string;
-  llm_model: string;
-  ai_enabled: boolean;
-  max_upload_mb: number;
-  max_query_rows: number;
+export interface SessionListResponse {
+  items: SessionSummary[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface SessionCreateInput {
+  title?: string;
+  dataset_ids?: string[];
+}
+
+export interface SessionUpdateInput {
+  title?: string;
+  dataset_ids?: string[];
+}
+
+export interface MessageCreateInput {
+  content: string;
+  dataset_ids?: string[];
+}
+
+export interface MessageExchangeResponse {
+  session: SessionDetail;
+  user_message: ChatMessage;
+  assistant_message: ChatMessage;
+}
+
+export interface SessionSqlInput {
+  sql: string;
+  dataset_id?: string;
+}
+
+export interface SessionSqlExecution {
+  session_id: string;
+  dataset_id: string;
+  sql: string;
+  columns: string[];
+  rows: TableRow[];
+  row_count: number;
+  truncated: boolean;
+  duration_ms: number;
+  assumptions: string[];
 }

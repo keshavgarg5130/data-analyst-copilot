@@ -19,4 +19,6 @@ All significant architectural, data-model, AI-safety, and tooling decisions must
 | `0003` | [Gemini Provider Abstraction](0003-gemini-provider-abstraction.md) | Accepted | 2026-12-17 |
 | `0004` | [SQLite for Initial Transactional Persistence](0004-sqlite-initial-persistence.md) | Accepted | 2026-12-17 |
 | `0005` | [Controlled Tool Execution for AI Orchestration](0005-controlled-tool-execution.md) | Accepted | 2026-12-17 |
-| `0006` | [Frontend Routing and Session-Held Multi-Dataset Workspace State](0006-frontend-routing-and-workspace-state.md) | Accepted | 2026-12-18 |
+| `0006` | [CSV-Only Dataset Ingestion for Phase 2](0006-csv-only-phase-2-ingestion.md) | Accepted | 2026-12-18 |
+| `0007` | [Phase 3 Copilot Orchestration, Session Context & SQL Guardrails](0007-phase-3-copilot-session-sql-guardrails.md) | Accepted | 2026-12-18 |
+| `0008` | [Multi-Page Workspace on Top of the Phase 3 Copilot](0008-multi-page-workspace-on-phase-3.md) | Accepted | 2026-12-18 |

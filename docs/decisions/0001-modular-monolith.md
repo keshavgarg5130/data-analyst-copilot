@@ -1,6 +1,6 @@
 # 0001: Modular Monolith Backend & Feature-Oriented Structure
 
-- **Status:** Accepted (Target Architecture; Pre-Implementation)
+- **Status:** Accepted (Implemented — Phases 1–3)
 - **Date:** 2026-12-17
 - **Deciders:** Project Owner, Architecture Team
 

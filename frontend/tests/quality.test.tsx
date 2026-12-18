@@ -2,46 +2,70 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import * as datasetsApi from '../src/api/datasets';
-import type { DatasetQuality } from '../src/api/types';
-import { makeDataset, mockWorkspaceApis } from './fixtures';
+import * as workspaceApi from '../src/api/workspace';
+import type { AnomalyReport } from '../src/api/workspaceTypes';
+import { buildQualityReport } from '../src/features/quality/buildQuality';
+import { makeColumn, makeDataset, makeDetail, mockWorkspaceApis, seedSelection } from './fixtures';
 import { renderApp } from './renderApp';
 
-function report(id: string, name: string): DatasetQuality {
-  return {
-    dataset_id: id,
-    dataset_name: name,
-    row_count: 6,
-    column_count: 2,
-    duplicate_row_count: 1,
-    missing_cell_count: 3,
-    missing_cell_pct: 25,
-    columns: [
-      { name: 'v', dtype: 'BIGINT', kind: 'numeric', null_count: 0, null_pct: 0, distinct_count: 5, outlier_count: 1, lower_bound: 7, upper_bound: 16 },
-      { name: 'note', dtype: 'VARCHAR', kind: 'text', null_count: 3, null_pct: 50, distinct_count: 2, outlier_count: null, lower_bound: null, upper_bound: null },
-    ],
-    findings: [{ kind: 'duplicate_rows', severity: 'warning', column: null, count: 1, message: '1 row(s) are exact duplicates of another row.' }],
-  };
-}
+const COLUMNS = [
+  makeColumn('v', 'numeric', { unique_count: 5 }),
+  makeColumn('note', 'categorical', { missing_count: 50, missing_percentage: 50, unique_count: 2 }),
+  makeColumn('empty', 'categorical', { missing_count: 100, missing_percentage: 100, unique_count: 0 }),
+  makeColumn('flag', 'categorical', { unique_count: 1 }),
+];
+
+const OUTLIERS: AnomalyReport = {
+  dataset_id: 'd1',
+  finding_count: 1,
+  findings: [
+    { method: 'iqr', column: 'v', severity: 'high', summary: '', details: { outlier_count: 3, lower_bound: 7, upper_bound: 16 } },
+  ],
+};
+
+describe('quality report', () => {
+  it('derives findings only from measured profile and outlier results', () => {
+    const report = buildQualityReport(makeDetail('d1', 'x.csv', COLUMNS, 4), OUTLIERS);
+    expect(report.missingCellCount).toBe(150);
+    expect(report.missingCellPct).toBe(37.5);
+    expect(report.findings.map((f) => [f.kind, f.column])).toEqual([
+      ['duplicate_rows', null],
+      ['iqr_outliers', 'v'],
+      ['high_missing', 'note'],
+      ['empty_column', 'empty'],
+      ['constant_column', 'flag'],
+    ]);
+    const v = report.columns.find((c) => c.name === 'v');
+    expect(v).toMatchObject({ outlierCount: 3, lowerBound: 7, upperBound: 16 });
+    expect(report.columns.find((c) => c.name === 'note')?.outlierCount).toBeNull();
+  });
+
+  it('reports zero outliers for checked numeric columns and n/a when outliers were not computed', () => {
+    const detail = makeDetail('d1', 'x.csv', [makeColumn('v', 'numeric')]);
+    expect(buildQualityReport(detail, { dataset_id: 'd1', finding_count: 0, findings: [] }).columns[0]?.outlierCount).toBe(0);
+    expect(buildQualityReport(detail, null).columns[0]?.outlierCount).toBeNull();
+  });
+});
 
 describe('Data Quality page', () => {
-  it('shows measured metrics and marks unsupported ones as n/a; switches datasets', async () => {
+  it('shows measured metrics, marks unsupported ones as n/a and switches datasets', async () => {
     const user = userEvent.setup();
-    mockWorkspaceApis({
-      datasets: [makeDataset('d1', 'sales'), makeDataset('d2', 'ads')],
-      session: { dataset_ids: ['d1', 'd2'], active_dataset_id: 'd1' },
-    });
-    const quality = vi.spyOn(datasetsApi, 'getDatasetQuality').mockImplementation(async (id) => report(id, id));
+    const apis = mockWorkspaceApis({ datasets: [makeDataset('d1', 'sales.csv'), makeDataset('d2', 'ads.csv')] });
+    seedSelection(['d1', 'd2']);
+    apis.fetchDataset.mockImplementation(async (id) => makeDetail(id, `${id}.csv`, COLUMNS, 4));
+    const outliers = vi.spyOn(workspaceApi, 'detectOutliers').mockResolvedValue(OUTLIERS);
     renderApp('/quality');
 
-    expect(await screen.findByText('1 row(s) are exact duplicates of another row.')).toBeInTheDocument();
-    expect(screen.getByText('25%')).toBeInTheDocument();
+    expect(await screen.findByText(/4 duplicate row\(s\)/)).toBeInTheDocument();
+    expect(screen.getByText("Column 'empty' is completely empty.")).toBeInTheDocument();
+    expect(screen.getByText('37.5%')).toBeInTheDocument();
     const noteRow = screen.getByRole('row', { name: /note/ });
     expect(within(noteRow).getAllByText('n/a')).toHaveLength(2);
-    expect(quality).toHaveBeenLastCalledWith('d1', expect.anything());
+    expect(outliers).toHaveBeenLastCalledWith('d1', ['v'], expect.anything());
 
-    await user.click(screen.getByRole('tab', { name: 'ads' }));
-    expect(quality).toHaveBeenLastCalledWith('d2', expect.anything());
+    await user.click(screen.getByRole('tab', { name: 'ads.csv' }));
+    expect(await screen.findAllByText(/4 duplicate row/)).not.toHaveLength(0);
+    expect(outliers).toHaveBeenLastCalledWith('d2', ['v'], expect.anything());
   });
 
   it('shows an empty state without datasets', async () => {

@@ -3,28 +3,22 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ApiClientError } from '../src/api/client';
-import * as datasetsApi from '../src/api/datasets';
-import type { DatasetDetail } from '../src/api/types';
-import { makeDataset, mockWorkspaceApis } from './fixtures';
+import * as workspaceApi from '../src/api/workspace';
+import { makeDetail, mockWorkspaceApis, storedSelection } from './fixtures';
 import { renderApp } from './renderApp';
-
-function detail(id: string, name: string): DatasetDetail {
-  return { ...makeDataset(id, name), columns: [], sample_rows: [] };
-}
 
 const csv = (name: string) => new File(['a,b\n1,2\n'], name, { type: 'text/csv' });
 
 describe('multi-file CSV upload', () => {
   it('uploads several files in one selection with separate success and failure lists', async () => {
     const user = userEvent.setup();
-    const apis = mockWorkspaceApis();
-    vi.spyOn(datasetsApi, 'getDataset').mockResolvedValue(detail('a', 'a'));
-    const upload = vi.spyOn(datasetsApi, 'uploadDataset').mockImplementation(async (file, onProgress) => {
+    mockWorkspaceApis();
+    const upload = vi.spyOn(workspaceApi, 'uploadDatasetWithProgress').mockImplementation(async (file, onProgress) => {
       onProgress?.(0.5);
       if (file.name === 'bad.csv') {
         throw new ApiClientError({ code: 'INVALID_DATASET_FILE', message: 'The file could not be parsed as CSV.', statusCode: 422 });
       }
-      return detail(file.name, file.name.replace('.csv', ''));
+      return makeDetail(`id-${file.name}`, file.name);
     });
     renderApp('/datasets');
 
@@ -40,19 +34,18 @@ describe('multi-file CSV upload', () => {
 
     // Successful uploads are listed and auto-selected even though another file failed.
     const table = screen.getByRole('table', { name: /workspace datasets/i });
-    expect(within(table).getByRole('checkbox', { name: 'Select a' })).toBeChecked();
-    expect(within(table).getByRole('checkbox', { name: 'Select b' })).toBeChecked();
-    expect(apis.updateSelection).toHaveBeenLastCalledWith('s1', expect.objectContaining({ dataset_ids: ['a.csv', 'b.csv'] }));
+    expect(within(table).getByRole('checkbox', { name: 'Select a.csv' })).toBeChecked();
+    expect(within(table).getByRole('checkbox', { name: 'Select b.csv' })).toBeChecked();
+    expect(storedSelection()?.selectedIds.sort()).toEqual(['id-a.csv', 'id-b.csv']);
   });
 
   it('retries a failed upload', async () => {
     const user = userEvent.setup();
     mockWorkspaceApis();
-    vi.spyOn(datasetsApi, 'getDataset').mockResolvedValue(detail('x', 'x'));
     const upload = vi
-      .spyOn(datasetsApi, 'uploadDataset')
+      .spyOn(workspaceApi, 'uploadDatasetWithProgress')
       .mockRejectedValueOnce(new ApiClientError({ code: 'NETWORK_ERROR', message: 'Unable to reach the backend API server.', statusCode: 0 }))
-      .mockResolvedValueOnce(detail('x', 'x'));
+      .mockResolvedValueOnce(makeDetail('x', 'x.csv'));
     renderApp('/datasets');
 
     await user.upload(screen.getByLabelText(/choose csv files/i), csv('x.csv'));
@@ -63,14 +56,17 @@ describe('multi-file CSV upload', () => {
     expect(upload).toHaveBeenCalledTimes(2);
   });
 
-  it('rejects non-CSV files client-side without calling the API', async () => {
+  it('rejects non-CSV and oversized files client-side without calling the API', async () => {
     const user = userEvent.setup({ applyAccept: false });
-    mockWorkspaceApis();
-    const upload = vi.spyOn(datasetsApi, 'uploadDataset');
+    mockWorkspaceApis({ system: { max_upload_mb: 1 } });
+    const upload = vi.spyOn(workspaceApi, 'uploadDatasetWithProgress');
     renderApp('/datasets');
-    await user.upload(screen.getByLabelText(/choose csv files/i), new File(['x'], 'notes.txt'));
+    const big = new File([new Uint8Array(2 * 1024 * 1024)], 'big.csv', { type: 'text/csv' });
+    await waitFor(() => expect(screen.getByText(/up to 1 MB each/i)).toBeInTheDocument());
+    await user.upload(screen.getByLabelText(/choose csv files/i), [new File(['x'], 'notes.txt'), big]);
     const failed = await screen.findByRole('region', { name: /failed uploads/i });
     expect(within(failed).getByText(/only \.csv files/i)).toBeInTheDocument();
+    expect(within(failed).getByText(/exceeds the 1 MB upload limit/i)).toBeInTheDocument();
     expect(upload).not.toHaveBeenCalled();
   });
 });

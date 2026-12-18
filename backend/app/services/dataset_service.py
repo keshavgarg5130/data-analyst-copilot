@@ -1,232 +1,213 @@
-"""Dataset ingestion, profiling, listing, deletion, and data-quality use cases."""
-
-
-import json
 import logging
 import uuid
+from collections.abc import AsyncIterator
 from pathlib import Path
-from typing import BinaryIO, Optional
+from typing import Any, Optional, cast
 
-import duckdb
+from anyio import to_thread
 from sqlalchemy.orm import Session
 
-from app.analytics import quality as quality_engine
-from app.analytics.engine import (
-    ColumnProfile,
-    ingest_csv,
-    open_dataset,
-    profile_dataset,
-    sample_rows,
-)
+from app.analytics.csv_ingestion import parse_csv_bytes
+from app.analytics.duckdb_store import drop_dataset_table, materialize_dataframe
+from app.analytics.profiler import profile_dataframe
 from app.core.config import Settings
 from app.core.exceptions import (
-    AnalyticsExecutionError,
+    AppError,
     DatasetNotFoundError,
     InvalidDatasetFileError,
     PayloadTooLargeError,
-    UnsupportedMediaTypeError,
+    UnsupportedFileTypeError,
 )
-from app.db.models import Dataset
-from app.repositories.dataset_repo import DatasetRepository
-from app.schemas.dataset import (
-    ColumnProfileOut,
-    ColumnQuality,
-    DatasetDetail,
-    DatasetListResponse,
-    DatasetQualityResponse,
-    DatasetSummary,
-    QualityFinding,
-)
+from app.db.models.dataset import Dataset
+from app.repositories.dataset_repository import DatasetRepository
+from app.schemas.dataset import DatasetDetailResponse, DatasetListResponse, DatasetSummaryResponse
 
 logger = logging.getLogger(__name__)
 
-SAMPLE_ROW_LIMIT = 20
-CHUNK_SIZE = 1024 * 1024
-ALLOWED_CONTENT_TYPES = {
-    "",
-    "text/csv",
-    "application/csv",
-    "text/plain",
-    "application/vnd.ms-excel",
-    "application/octet-stream",
-    "text/x-csv",
-    "application/x-csv",
-    "text/comma-separated-values",
-    "text/x-comma-separated-values",
-}
-
-
-def display_name(filename: str) -> str:
-    """Derive a display name from an untrusted filename (never used in filesystem paths)."""
-    stem = Path(filename.replace("\\", "/")).name
-    if stem.lower().endswith(".csv"):
-        stem = stem[:-4]
-    stem = stem.strip()[:255]
-    return stem or "dataset"
-
 
 class DatasetService:
-    """Coordinates upload storage, DuckDB profiling, and SQLite metadata."""
+    """Orchestrates CSV dataset ingestion, profiling, persistence, and cleanup."""
 
-    def __init__(self, settings: Settings, db: Session) -> None:
+    def __init__(self, settings: Settings, db_session: Session) -> None:
         self._settings = settings
-        self._db = db
-        self._repo = DatasetRepository(db)
+        self._db_session = db_session
+        self._repository = DatasetRepository(db_session)
+        self._upload_dir = Path(settings.upload_dir)
 
-    # ---- storage helpers -------------------------------------------------
-    def _csv_path(self, key: str) -> Path:
-        return Path(self._settings.upload_dir) / f"{key}.csv"
-
-    def parquet_path(self, dataset: Dataset) -> Path:
-        return Path(self._settings.duckdb_dir) / f"{dataset.storage_key}.parquet"
-
-    @staticmethod
-    def columns_of(dataset: Dataset) -> list[ColumnProfile]:
-        loaded: list[ColumnProfile] = json.loads(dataset.columns_json)
-        return loaded
-
-    def get_or_404(self, dataset_id: str) -> Dataset:
-        dataset = self._repo.get(dataset_id)
-        if dataset is None:
-            raise DatasetNotFoundError(dataset_id)
-        return dataset
-
-    # ---- use cases -------------------------------------------------------
-    def upload(
-        self, filename: Optional[str], content_type: Optional[str], stream: BinaryIO
-    ) -> DatasetDetail:
-        """Validate, store, ingest, and profile one CSV upload."""
-        if not filename or not filename.lower().endswith(".csv"):
-            raise UnsupportedMediaTypeError()
-        if (content_type or "").split(";")[0].strip().lower() not in ALLOWED_CONTENT_TYPES:
-            raise UnsupportedMediaTypeError(
-                f"Content type '{content_type}' is not accepted for CSV uploads."
-            )
-
-        self._settings.ensure_storage_directories()
-        key = uuid.uuid4().hex
-        csv_path = self._csv_path(key)
-        parquet_path = Path(self._settings.duckdb_dir) / f"{key}.parquet"
-        max_bytes = self._settings.max_upload_mb * 1024 * 1024
-        written = 0
-        try:
-            with csv_path.open("wb") as out:
-                while chunk := stream.read(CHUNK_SIZE):
-                    written += len(chunk)
-                    if written > max_bytes:
-                        raise PayloadTooLargeError(self._settings.max_upload_mb)
-                    out.write(chunk)
-            if written == 0:
-                raise InvalidDatasetFileError("The uploaded file is empty.")
-            ingest_csv(csv_path, parquet_path)
-            with open_dataset(parquet_path) as con:
-                row_count, columns = profile_dataset(con)
-                preview = sample_rows(con, SAMPLE_ROW_LIMIT)
-            if row_count == 0:
-                raise InvalidDatasetFileError("The CSV file contains a header but no data rows.")
-        except BaseException:
-            csv_path.unlink(missing_ok=True)
-            parquet_path.unlink(missing_ok=True)
-            raise
-
-        dataset = Dataset(
-            id=str(uuid.uuid4()),
-            name=display_name(filename),
-            original_filename=Path(filename.replace("\\", "/")).name[:255],
-            file_format="csv",
-            file_size_bytes=written,
-            row_count=row_count,
-            column_count=len(columns),
-            columns_json=json.dumps(columns),
-            storage_key=key,
-        )
-        try:
-            self._repo.add(dataset)
-            self._db.commit()
-        except BaseException:
-            self._db.rollback()
-            csv_path.unlink(missing_ok=True)
-            parquet_path.unlink(missing_ok=True)
-            raise
-        logger.info(
-            "Dataset uploaded",
-            extra={"extra_fields": {"dataset_id": dataset.id, "rows": row_count}},
-        )
-        return self._detail(dataset, columns, preview)
-
-    def list_page(self, limit: int, offset: int) -> DatasetListResponse:
-        items = [DatasetSummary.model_validate(d) for d in self._repo.list_page(limit, offset)]
+    def list_datasets(self, limit: int, offset: int) -> DatasetListResponse:
+        """Return a bounded page of registered datasets and the total count."""
+        datasets = self._repository.list_datasets(limit=limit, offset=offset)
+        total = self._repository.count()
         return DatasetListResponse(
-            items=items, total=self._repo.count(), limit=limit, offset=offset
+            items=[DatasetSummaryResponse.model_validate(dataset) for dataset in datasets],
+            total=total,
+            limit=limit,
+            offset=offset,
         )
 
-    def get_detail(self, dataset_id: str) -> DatasetDetail:
-        dataset = self.get_or_404(dataset_id)
+    def get_dataset(self, dataset_id: uuid.UUID) -> DatasetDetailResponse:
+        """Retrieve dataset metadata and profile, raising when not found."""
+        dataset_id_str = str(dataset_id)
+        dataset = self._repository.get_by_id(dataset_id_str)
+        if dataset is None:
+            raise DatasetNotFoundError(dataset_id_str)
+        return DatasetDetailResponse.model_validate(dataset)
+
+    async def upload_dataset(
+        self,
+        filename: Optional[str],
+        chunks: AsyncIterator[bytes],
+    ) -> DatasetDetailResponse:
+        """Stream, validate, profile, persist, and materialize an uploaded CSV dataset."""
+        original_filename = self._sanitize_filename(filename)
+        self._upload_dir.mkdir(parents=True, exist_ok=True)
+        upload_root = self._upload_dir.resolve()
+        temp_path = upload_root / f".upload-{uuid.uuid4().hex}.tmp"
+
+        dataset_id_str = str(uuid.uuid4())
+        stored_filename = f"{dataset_id_str}.csv"
+        final_path: Optional[Path] = None
+        duckdb_created = False
+
         try:
-            with open_dataset(self.parquet_path(dataset)) as con:
-                preview = sample_rows(con, SAMPLE_ROW_LIMIT)
-        except duckdb.Error as exc:
-            raise AnalyticsExecutionError("Stored dataset could not be read.") from exc
-        return self._detail(dataset, self.columns_of(dataset), preview)
+            total_bytes = 0
+            with temp_path.open("wb") as handle:
+                async for chunk in chunks:
+                    if not chunk:
+                        continue
+                    total_bytes += len(chunk)
+                    if total_bytes > self._settings.max_upload_bytes:
+                        raise PayloadTooLargeError(self._settings.max_upload_mb)
+                    handle.write(chunk)
 
-    def delete(self, dataset_id: str) -> None:
-        dataset = self.get_or_404(dataset_id)
-        parquet = self.parquet_path(dataset)
-        csv = self._csv_path(dataset.storage_key)
-        self._repo.delete(dataset)
-        self._db.commit()
-        parquet.unlink(missing_ok=True)
-        csv.unlink(missing_ok=True)
+            if total_bytes == 0:
+                raise InvalidDatasetFileError("Uploaded file is empty.")
 
-    def quality(self, dataset_id: str) -> DatasetQualityResponse:
-        dataset = self.get_or_404(dataset_id)
-        columns = self.columns_of(dataset)
-        try:
-            with open_dataset(self.parquet_path(dataset)) as con:
-                duplicates = quality_engine.duplicate_row_count(con)
-                outliers = quality_engine.compute_outliers(con, columns)
-        except duckdb.Error as exc:
-            raise AnalyticsExecutionError("Data-quality analysis failed.") from exc
-
-        rows = dataset.row_count
-        missing = sum(c["null_count"] for c in columns)
-        total_cells = rows * len(columns)
-        col_out: list[ColumnQuality] = []
-        for c in columns:
-            stats = outliers.get(c["name"])
-            col_out.append(
-                ColumnQuality(
-                    name=c["name"],
-                    dtype=c["dtype"],
-                    kind=c["kind"],
-                    null_count=c["null_count"],
-                    null_pct=round(100 * c["null_count"] / rows, 2) if rows else 0.0,
-                    distinct_count=c["distinct_count"],
-                    outlier_count=stats["outlier_count"] if stats else None,
-                    lower_bound=stats["lower_bound"] if stats else None,
-                    upper_bound=stats["upper_bound"] if stats else None,
+            raw_bytes = temp_path.read_bytes()
+            parsed = await to_thread.run_sync(
+                lambda: parse_csv_bytes(
+                    raw_bytes,
+                    max_rows=self._settings.max_dataset_rows,
+                    max_columns=self._settings.max_dataset_columns,
                 )
             )
-        findings = quality_engine.build_findings(rows, duplicates, columns, outliers)
-        return DatasetQualityResponse(
-            dataset_id=dataset.id,
-            dataset_name=dataset.name,
-            row_count=rows,
-            column_count=len(columns),
-            duplicate_row_count=duplicates,
-            missing_cell_count=missing,
-            missing_cell_pct=round(100 * missing / total_cells, 2) if total_cells else 0.0,
-            columns=col_out,
-            findings=[QualityFinding(**f) for f in findings],
-        )
+            profile = await to_thread.run_sync(lambda: profile_dataframe(parsed.dataframe))
+
+            candidate_path = (upload_root / stored_filename).resolve()
+            if candidate_path.parent != upload_root:
+                raise InvalidDatasetFileError("Failed to generate a safe storage path.")
+            final_path = candidate_path
+            final_path.write_text(parsed.normalized_content, encoding="utf-8")
+
+            await to_thread.run_sync(
+                lambda: materialize_dataframe(
+                    self._settings.duckdb_dir,
+                    dataset_id_str,
+                    parsed.dataframe,
+                )
+            )
+            duckdb_created = True
+
+            columns: list[dict[str, Any]] = [
+                {
+                    "name": str(column["name"]),
+                    "dtype": str(column["dtype"]),
+                    "semantic_type": str(column["semantic_type"]),
+                }
+                for column in profile["columns"]
+            ]
+            dataset = Dataset(
+                id=dataset_id_str,
+                filename=original_filename,
+                stored_filename=stored_filename,
+                file_path=str(final_path),
+                file_size=total_bytes,
+                row_count=int(profile["row_count"]),
+                column_count=int(profile["column_count"]),
+                columns=columns,
+                profile=cast(dict[str, Any], profile),
+            )
+            self._repository.add(dataset)
+            self._db_session.commit()
+            self._db_session.refresh(dataset)
+            logger.info(
+                "Dataset uploaded",
+                extra={
+                    "extra_fields": {
+                        "dataset_id": dataset_id_str,
+                        "row_count": dataset.row_count,
+                        "column_count": dataset.column_count,
+                        "file_size": dataset.file_size,
+                    }
+                },
+            )
+            return DatasetDetailResponse.model_validate(dataset)
+        except Exception:
+            self._db_session.rollback()
+            if duckdb_created:
+                try:
+                    drop_dataset_table(self._settings.duckdb_dir, dataset_id_str)
+                except Exception:
+                    logger.warning(
+                        "Failed to remove DuckDB table after upload failure",
+                        exc_info=True,
+                    )
+            if final_path is not None:
+                try:
+                    final_path.unlink(missing_ok=True)
+                except OSError:
+                    logger.warning(
+                        "Failed to remove dataset file after upload failure",
+                        exc_info=True,
+                    )
+            raise
+        finally:
+            try:
+                temp_path.unlink(missing_ok=True)
+            except OSError:
+                logger.warning("Failed to remove temporary upload file", exc_info=True)
+
+    def delete_dataset(self, dataset_id: uuid.UUID) -> None:
+        """Delete dataset metadata, materialized DuckDB table, and stored file."""
+        dataset_id_str = str(dataset_id)
+        dataset = self._repository.get_by_id(dataset_id_str)
+        if dataset is None:
+            raise DatasetNotFoundError(dataset_id_str)
+
+        upload_root = self._upload_dir.resolve()
+        try:
+            resolved_path = Path(dataset.file_path).resolve()
+            resolved_path.relative_to(upload_root)
+        except (OSError, ValueError) as exc:
+            raise AppError(
+                code="DATASET_STORAGE_ERROR",
+                message="Dataset storage path is invalid.",
+                status_code=500,
+            ) from exc
+
+        try:
+            drop_dataset_table(self._settings.duckdb_dir, dataset.id)
+            if resolved_path.is_file():
+                resolved_path.unlink()
+            self._repository.delete(dataset)
+            self._db_session.commit()
+            logger.info(
+                "Dataset deleted",
+                extra={"extra_fields": {"dataset_id": dataset_id_str}},
+            )
+        except Exception:
+            self._db_session.rollback()
+            raise
 
     @staticmethod
-    def _detail(
-        dataset: Dataset, columns: list[ColumnProfile], preview: list[list[object]]
-    ) -> DatasetDetail:
-        summary = DatasetSummary.model_validate(dataset)
-        return DatasetDetail(
-            **summary.model_dump(),
-            columns=[ColumnProfileOut(**c) for c in columns],
-            sample_rows=preview,
-        )
+    def _sanitize_filename(filename: Optional[str]) -> str:
+        """Validate and sanitize the original filename for display metadata only."""
+        if filename is None:
+            raise UnsupportedFileTypeError()
+        cleaned = filename.replace("\\", "/").split("/")[-1].strip()
+        cleaned = "".join(char for char in cleaned if ord(char) >= 32)
+        if len(cleaned) > 255:
+            cleaned = cleaned[-255:]
+        if not cleaned or not cleaned.lower().endswith(".csv"):
+            raise UnsupportedFileTypeError()
+        return cleaned

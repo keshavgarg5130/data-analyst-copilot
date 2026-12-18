@@ -8,19 +8,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Gemini-powered Copilot: `GeminiProvider` (`google-genai`, manual function calling, timeouts, retries on 429/5xx), bounded orchestrator (`MAX_AGENT_STEPS`, `MAX_TOOL_CALLS`), tool registry (`get_dataset_schema`, `profile_column`, `sample_rows`, `run_readonly_sql`, `create_chart`) scoped to the session's selected datasets, cross-dataset SQL joins.
-- Read-only SQL safety: parser-level single-SELECT validation, table allowlist, table-function and denied-function blocking; sandboxed DuckDB with external access disabled and config locked; row cap and timeout.
-- Server-side conversation history (`analysis_messages`; `GET`/`DELETE /api/v1/sessions/{id}/messages`); follow-up questions include recent turns and prior SQL.
-- Copilot UI shows SQL, result tables and inline charts that can be pinned to Charts & Analytics.
-- Prompt `copilot-v2`: aggregate each table before cross-dataset joins (fixes double-counting found in live testing).
-- New settings: `LLM_TIMEOUT_SECONDS`, `LLM_MAX_RETRIES`, `LLM_RETRY_BACKOFF_SECONDS`, `MAX_AGENT_STEPS`, `MAX_TOOL_CALLS`, `MAX_TOOL_OUTPUT_CHARS`, `MAX_CONTEXT_MESSAGES`, `MAX_PREVIEW_ROWS`.
-- Dataset ingestion (FR-01–03): CSV upload with type/size/empty validation, DuckDB → Parquet storage, column profiling, list/detail/sample rows, deletion.
-- Data-quality report (`GET /datasets/{id}/quality`): missing values, duplicate rows, unique counts, constant/empty columns, 1.5×IQR outliers.
-- Charts: `POST /datasets/{id}/charts` (bar, line, pie, scatter, histogram; sum/avg/count/min/max/ratio; time grains) and data-driven `GET /datasets/{id}/charts/suggestions` (monthly trends, totals by category/channel, distributions, spend vs revenue, monthly ROAS).
-- Analysis sessions with multi-dataset selection and active dataset (`/api/v1/sessions`, `PUT /sessions/{id}/datasets`); `POST /sessions/{id}/queries` builds context from all authorized selected datasets (`403 DATASET_NOT_IN_SESSION` outside the selection).
-- `GET /api/v1/system` (non-secret configuration).
-- Multi-page frontend with `react-router-dom`: Overview, AI Copilot, Datasets, Charts & Analytics, Data Quality, Settings; multi-file drag-and-drop upload with per-file progress, failure list and retry; workspace-wide dataset selection; chart grid with pin, expand and CSV export.
-- ADR-0006 (frontend routing and session-held workspace state).
+- Multi-page workspace merged on top of Phase 3 ([ADR-0008](docs/decisions/0008-multi-page-workspace-on-phase-3.md)): routed Overview, AI Copilot, Datasets, Charts & Analytics, Data Quality and Settings pages; multi-file CSV upload with progress/retry; workspace dataset selection (cap 10) that seeds new Copilot sessions; suggested/pinned charts and chart builder over the analyze endpoint; data quality report from profile + IQR outliers; `GET /api/v1/system`.
+
+### Fixed
+- Date-grain buckets cast to `DATE` so aggregate/chart results are consistent across DuckDB versions.
+- mypy configuration no longer pins `python_version = "3.9"` (installed dependencies use 3.10+ syntax).
+- Phase 3 Copilot, sessions, analytics, and SQL guardrails:
+  - SQLAlchemy `AnalysisSession` and `ChatMessage` models/repositories/services over SQLite with session CRUD, dataset-context updates, paginated listings, and cascaded message history.
+  - Session endpoints: `POST/GET /api/v1/sessions`, `GET/PATCH/DELETE /api/v1/sessions/{session_id}`, `POST /api/v1/sessions/{session_id}/messages`, and `POST /api/v1/sessions/{session_id}/sql`.
+  - Google Gemini backend adapter (`google-genai`) with timeout/retry/error mapping, deterministic `FakeLLMProvider`, and explicit `501 AI_PROVIDER_NOT_CONFIGURED` when `GEMINI_API_KEY` is absent.
+  - Bounded tool-calling orchestrator (`max_agent_steps`, `max_tool_calls`, bounded history/tool outputs, prompt-injection delimiters, token usage logging) and 8-tool registry (`get_dataset_schema`, `get_dataset_profile`, `get_sample_rows`, `aggregate_data`, `compare_datasets`, `execute_readonly_sql`, `detect_anomalies`, `generate_chart_data`).
+  - Read-only DuckDB execution via SQLGlot AST validation (`SELECT`/`WITH`/set operations, relation allowlist, blocked external I/O functions), read-only connection (`enable_external_access=False`, 512MB memory, 2 threads), interrupt-based timeout, `MAX_QUERY_ROWS` truncation, and JSON-safe rows.
+  - Dataset analytics endpoints `GET /api/v1/datasets/{id}/schema`, `GET /api/v1/datasets/{id}/profile`, and `POST /api/v1/datasets/{id}/analyze`.
+  - Frontend Copilot workspace with `useCopilotSessions`, session sidebar, dataset context multi-select, starter prompts, persisted tool/table/chart artifacts, Recharts renderer, bounded result table, and direct SQL runner prefilled from generated SQL.
+  - New backend settings: `MAX_AGENT_STEPS`, `MAX_TOOL_CALLS`, `MAX_TOOL_OUTPUT_CHARS`, `MAX_CONTEXT_MESSAGES`, `MAX_PREVIEW_ROWS`, `LLM_TIMEOUT_SECONDS`, `LLM_MAX_RETRIES`, `LLM_RETRY_BACKOFF_SECONDS`; dependencies `google-genai` and `sqlglot`.
+  - Backend Pytest (including mocked AI/tools and SQL safety/API tests) and frontend Vitest coverage for sessions, API wrappers, chat, SQL runner, charts, and workspace states.
+- Phase 2 CSV dataset workflow:
+  - SQLAlchemy `Dataset` model and `DatasetRepository` over SQLite, with Alembic still deferred until schema evolution beyond the initial MVP tables.
+  - Safe CSV ingestion (`backend/app/analytics/csv_ingestion.py`): streaming size cap, UTF-8/BOM/CP1252/Latin-1 decoding, delimiter sniffing, structural validation, row/column limits, and UUID filename storage.
+  - Pandas schema profiling (`backend/app/analytics/profiler.py`) and DuckDB materialization (`backend/app/analytics/duckdb_store.py`) into `ds_<uuid_hex>` tables.
+  - Endpoints: `POST /api/v1/datasets` (201), `GET /api/v1/datasets` (paginated), `GET /api/v1/datasets/{dataset_id}`, `DELETE /api/v1/datasets/{dataset_id}` (204), with `DATASET_NOT_FOUND`, `UNSUPPORTED_MEDIA_TYPE`, `PAYLOAD_TOO_LARGE`, and `INVALID_DATASET_FILE` error envelopes.
+  - Frontend dataset workspace (`DatasetSection`, `useDatasets`, `DatasetProfileView`, `api/datasets.ts`, `utils/format.ts`) with upload, list, profile inspection, delete confirmation, and loading/empty/error/retry states.
+  - New settings `MAX_DATASET_ROWS` and `MAX_DATASET_COLUMNS`; dependency `python-multipart`.
+  - Backend Pytest coverage (unit + integration) and frontend Vitest coverage (dataset section, API client FormData/204 handling, workspace integration).
 - Phase 1 application foundation:
   - FastAPI modular monolith under `backend/` (`create_app`, Pydantic `Settings`, structured JSON logging with secret redaction, `X-Request-ID`, global `ErrorEnvelope` handlers, SQLite + SQLAlchemy 2.0 initialization, `/api/v1/health`, `/health`, `/ready`, `LLMProvider` abstraction + factory, and Pytest unit/integration suite).
   - React + Vite + TypeScript + Tailwind CSS + Recharts workspace under `frontend/` (`Header`, `Sidebar`, `WorkspacePage`, `DatasetSection`, `AnalysisWorkspace`, `ChartCard`, centralized `apiRequest`/`ApiClientError`, `useBackendHealth` hook, and Vitest test suite).
@@ -29,8 +39,3 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Canonical agent instructions (`AGENTS.md`, `backend/AGENTS.md`, `frontend/AGENTS.md`).
 - Agent adapters (`GEMINI.md`, `CLAUDE.md`, `.cursor/rules/`) and reusable task workflows (`.agent/workflows/`).
 - Baseline `.env.example` template and root `README.md`.
-
-### Changed
-- Replaced the Phase 1 single-screen `WorkspacePage` with the routed `AppShell`.
-- `backend/pyproject.toml`: added `python-multipart`; removed mypy `python_version` pin.
-- CORS now allows `PUT`.

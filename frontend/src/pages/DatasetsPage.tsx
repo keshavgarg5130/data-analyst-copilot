@@ -1,8 +1,8 @@
 import { Database, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 
-import { toErrorShape } from '../api/client';
-import { deleteDataset } from '../api/datasets';
+import { toErrorShape } from '../utils/errors';
+import { datasetsApi } from '../api/datasets';
 import type { DatasetSummary } from '../api/types';
 import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -11,7 +11,7 @@ import { Modal } from '../components/ui/Modal';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Panel } from '../components/ui/Panel';
 import { LoadingBlock } from '../components/ui/Skeleton';
-import { DatasetProfile } from '../features/datasets/DatasetProfile';
+import { DatasetProfilePanel } from '../features/datasets/DatasetProfilePanel';
 import { DatasetTable } from '../features/datasets/DatasetTable';
 import { UploadPanel } from '../features/datasets/UploadPanel';
 import { useWorkspace } from '../features/workspace/WorkspaceContext';
@@ -33,12 +33,12 @@ export function DatasetsPage() {
     setDeleting(true);
     setDeleteError(null);
     try {
-      await deleteDataset(pendingDelete.id);
+      await datasetsApi.delete(pendingDelete.id);
       if (viewingId === pendingDelete.id) setViewingId(null);
       setPendingDelete(null);
       await ws.refreshDatasets();
     } catch (err: unknown) {
-      setDeleteError(toErrorShape(err));
+      setDeleteError(toErrorShape(err, 'The request failed.'));
     } finally {
       setDeleting(false);
     }
@@ -108,7 +108,7 @@ export function DatasetsPage() {
         )}
       </Panel>
 
-      {profileId ? <DatasetProfile datasetId={profileId} /> : null}
+      {profileId ? <DatasetProfilePanel key={profileId} datasetId={profileId} /> : null}
 
       {pendingDelete ? (
         <Modal
@@ -124,7 +124,7 @@ export function DatasetsPage() {
           }
         >
           <p className="text-sm text-slate-300">
-            <span className="font-medium text-slate-100">{pendingDelete.name}</span> and its stored data will be
+            <span className="font-medium text-slate-100">{pendingDelete.filename}</span> and its stored data will be
             permanently removed. It will also be removed from every analysis selection.
           </p>
           {deleteError ? (

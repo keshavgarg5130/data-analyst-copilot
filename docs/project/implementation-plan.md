@@ -1,6 +1,6 @@
 # Implementation Plan — Data Analyst Copilot
 
-> **Status:** Phases 0 and 1 complete (Phase 1 Docker Compose manifests created, pending container build verification). Phases 2–4 remain planned and not yet started.
+> **Status:** Phases 0, 1, 2, and 3 complete and verified offline (Phase 2 delivered CSV-only ingestion per ADR-0006; Phase 3 AI verification uses `FakeLLMProvider`/mocked SDK and requires `GEMINI_API_KEY` for live calls). Docker Compose manifests exist but container build/runtime verification and live Gemini verification remain pending. Phase 4 remains planned.
 
 ---
 
@@ -15,20 +15,22 @@
 - Added `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf`, `docker-compose.yml`, `scripts/dev.sh`, and `scripts/verify.sh` (container build via `docker compose up --build` not yet verified).
 - Foundational ADRs `0001`–`0005` recorded and accepted under `docs/decisions/`.
 
-## Phase 2: Dataset Ingestion, Profiling & Persistence (Planned)
-- SQLAlchemy 2.0 models (`datasets`) and repository layer over SQLite (plus Alembic initialization if needed).
-- Safe file upload storage, DuckDB view/table registration, and Pandas/DuckDB schema profiling.
+## Phase 2: Dataset Ingestion, Profiling & Persistence (Complete — CSV-Only)
+- SQLAlchemy 2.0 `Dataset` model and repository layer over SQLite (Alembic deferred until schema evolution beyond initial tables).
+- Safe CSV upload storage (`UPLOAD_DIR/<uuid>.csv`), DuckDB materialization (`ds_<uuid_hex>`), and Pandas schema profiling.
 - Endpoints: `POST /api/v1/datasets`, `GET /api/v1/datasets`, `GET /api/v1/datasets/{id}`, `DELETE /api/v1/datasets/{id}`.
-- Frontend dataset uploader, dataset list, schema/profile inspector, and loading/error/empty states.
-- Update `docs/api/README.md` and `docs/project/feature-status.md`.
+- Frontend dataset uploader, dataset list, schema/profile inspector, delete confirmation, and loading/error/empty/retry states.
+- Updated API docs, architecture/development docs, `.env.example`, ADR-0006, feature status, and handoff records.
+- Deferred: Parquet ingestion, sample-row previews.
 
-## Phase 3: AI Copilot, SQL Guardrails & Query Execution (Planned)
-- SQLAlchemy models & repositories for `analysis_sessions`, `messages`, and `query_executions`.
-- Google Gemini backend adapter with structured JSON outputs (SQL + explanation + optional chart hint).
-- Read-only SQL AST/statement validator + timeout/row-limit enforcement in DuckDB runner.
-- Endpoints for sessions and natural-language/SQL query execution.
-- Frontend copilot chat workspace, SQL preview, result table (with truncation indicator), and chart visualization.
-- Comprehensive `pytest` (mocked Gemini) and `vitest` suites.
+## Phase 3: AI Copilot, SQL Guardrails & Query Execution (Complete — Offline-Verified)
+- SQLAlchemy models & repositories for `analysis_sessions` and `chat_messages` (a separate `query_executions` audit table/log remains deferred).
+- Google Gemini backend adapter (`google-genai`) with timeout/retries/error mapping behind `LLMProvider`; deterministic `FakeLLMProvider` for tests. Live Gemini calls require `GEMINI_API_KEY`.
+- Bounded tool-calling orchestrator (`max_agent_steps`, `max_tool_calls`, bounded history/tool output) and explicit 8-tool registry including structured aggregation, comparison, anomaly detection, chart data, sample rows, and read-only SQL.
+- Read-only SQLGlot AST validator + timeout/row-limit enforcement in isolated DuckDB runner.
+- Endpoints for sessions (`/api/v1/sessions`, `/messages`, `/sql`), dataset schema/profile/analyze helpers, and session-scoped direct SQL execution.
+- Frontend Copilot workspace (sessions, chat, tool activity, results table with truncation indicator, Recharts charts, SQL runner).
+- Backend Pytest (mocked Gemini/SDK) and frontend Vitest suites; live Gemini and Docker Compose runtime remain unverified.
 
 ## Phase 4: Hardening, Observability & Release Readiness (Planned)
 - Request ID propagation, structured logging, rate-limit/retry hardening, and edge-case tests (malformed CSVs, empty tables, Gemini timeouts).

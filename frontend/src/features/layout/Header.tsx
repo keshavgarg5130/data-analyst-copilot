@@ -37,7 +37,7 @@ export function Header({ healthState, onToggleNav }: HeaderProps) {
         <span className="hidden truncate text-xs text-slate-400 md:inline" data-testid="context-indicator">
           {active ? (
             <>
-              Active: <span className="font-medium text-slate-200">{active.name}</span>
+              Active: <span className="font-medium text-slate-200">{active.filename}</span>
               {selectedIds.length > 1 ? ` +${selectedIds.length - 1}` : ''}
             </>
           ) : (

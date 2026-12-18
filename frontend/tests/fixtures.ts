@@ -1,22 +1,67 @@
 import { vi } from 'vitest';
 
-import * as datasetsApi from '../src/api/datasets';
+import { datasetsApi } from '../src/api/datasets';
 import * as healthApi from '../src/api/health';
-import * as sessionsApi from '../src/api/sessions';
+import { sessionsApi } from '../src/api/sessions';
 import * as systemApi from '../src/api/system';
-import type { AnalysisSession, ChartResponse, DatasetSummary, QueryResponse, SessionMessage, SystemInfo } from '../src/api/types';
+import type {
+  ChartData,
+  ColumnProfile,
+  DatasetDetail,
+  DatasetSummary,
+  SessionDetail,
+  SessionSummary,
+} from '../src/api/types';
+import * as workspaceApi from '../src/api/workspace';
+import type { SystemInfo } from '../src/api/workspaceTypes';
 
-export function makeDataset(id: string, name: string, rows = 100, cols = 5): DatasetSummary {
+export const NOW = '2026-12-18T10:00:00Z';
+
+export function makeDataset(id: string, filename: string, rows = 100, cols = 5): DatasetSummary {
   return {
     id,
-    name,
-    original_filename: `${name}.csv`,
-    file_format: 'csv',
-    file_size_bytes: 2048,
+    filename,
+    file_size: 2048,
     row_count: rows,
     column_count: cols,
     created_at: `2026-12-1${id.length % 9}T10:00:00Z`,
-    updated_at: '2026-12-18T10:00:00Z',
+    updated_at: NOW,
+  };
+}
+
+export function makeColumn(
+  name: string,
+  semantic_type: 'numeric' | 'categorical' | 'datetime' | 'boolean',
+  overrides: Partial<ColumnProfile> = {},
+): ColumnProfile {
+  return {
+    name,
+    dtype: semantic_type === 'numeric' ? 'float64' : semantic_type === 'datetime' ? 'datetime64' : 'object',
+    semantic_type,
+    missing_count: 0,
+    missing_percentage: 0,
+    unique_count: 3,
+    date_like: semantic_type === 'datetime',
+    numeric_stats: semantic_type === 'numeric' ? { min: 1, max: 100, mean: 50, median: 50, std: 10 } : null,
+    categorical_stats: semantic_type === 'categorical' ? { unique_count: 3, top_values: [{ value: 'Books', count: 40 }] } : null,
+    ...overrides,
+  };
+}
+
+/** Sales-like dataset: date, category, channel, revenue, marketing_spend. */
+export function makeDetail(id: string, filename: string, columns?: ColumnProfile[], duplicateRows = 0): DatasetDetail {
+  const cols = columns ?? [
+    makeColumn('order_id', 'numeric', { unique_count: 100 }),
+    makeColumn('order_date', 'datetime'),
+    makeColumn('category', 'categorical'),
+    makeColumn('channel', 'categorical', { unique_count: 2 }),
+    makeColumn('revenue', 'numeric', { unique_count: 90 }),
+    makeColumn('marketing_spend', 'numeric', { unique_count: 80 }),
+  ];
+  return {
+    ...makeDataset(id, filename, 100, cols.length),
+    columns: cols.map((c) => ({ name: c.name, dtype: c.dtype, semantic_type: c.semantic_type })),
+    profile: { row_count: 100, column_count: cols.length, duplicate_row_count: duplicateRows, columns: cols },
   };
 }
 
@@ -29,9 +74,11 @@ export const SYSTEM_INFO: SystemInfo = {
   ai_enabled: false,
   max_upload_mb: 50,
   max_query_rows: 1000,
+  max_dataset_rows: 200000,
+  max_dataset_columns: 200,
 };
 
-export function makeChart(type: ChartResponse['chart_type'], overrides: Partial<ChartResponse> = {}): ChartResponse {
+export function makeChart(type: string, overrides: Partial<ChartData> = {}): ChartData {
   const data =
     type === 'scatter'
       ? [
@@ -43,57 +90,26 @@ export function makeChart(type: ChartResponse['chart_type'], overrides: Partial<
           { x: 'Games', y: 80 },
         ];
   return {
+    dataset_id: 'd1',
     chart_type: type,
     title: `${type} chart`,
-    dataset_id: 'd1',
-    dataset_name: 'sales',
-    x_field: 'category',
-    y_field: 'revenue',
-    x_label: 'Category',
-    y_label: 'Total Revenue',
+    x_label: 'category',
+    y_label: 'sum of revenue',
+    series: [{ name: 'sum of revenue', data }],
     data,
     truncated: false,
-    spec: { chart_type: type, x_field: 'category', y_field: 'revenue', aggregation: 'sum' },
     ...overrides,
   };
 }
 
-export function makeQueryResponse(overrides: Partial<QueryResponse> = {}): QueryResponse {
-  return {
-    message_id: 'm1',
-    answer: 'ok',
-    model: 'gemini-test',
-    dataset_ids: [],
-    active_dataset_id: null,
-    steps: 1,
-    sql: null,
-    columns: null,
-    rows: null,
-    row_count: null,
-    truncated: false,
-    chart: null,
-    chart_spec: null,
-    ...overrides,
-  };
+export function makeSessionDetail(overrides: Partial<SessionDetail> = {}): SessionDetail {
+  return { id: 's1', title: 'Analysis', dataset_ids: [], messages: [], created_at: NOW, updated_at: NOW, ...overrides };
 }
 
-/** Stub every API used by the workspace shell; returns spies for assertions. */
-export function mockWorkspaceApis(options: {
-  datasets?: DatasetSummary[];
-  session?: Partial<AnalysisSession>;
-  messages?: SessionMessage[];
-} = {}) {
+/** Stub every API used by the workspace shell and pages; returns spies for assertions. */
+export function mockWorkspaceApis(options: { datasets?: DatasetSummary[]; sessions?: SessionSummary[]; system?: Partial<SystemInfo> } = {}) {
   const datasets = options.datasets ?? [];
-  const session: AnalysisSession = {
-    id: 's1',
-    title: 'Analysis workspace',
-    dataset_ids: [],
-    active_dataset_id: null,
-    created_at: '2026-12-18T10:00:00Z',
-    updated_at: '2026-12-18T10:00:00Z',
-    ...options.session,
-  };
-  window.localStorage.setItem('dac.sessionId', JSON.stringify(session.id));
+  const sessions = options.sessions ?? [];
   return {
     health: vi.spyOn(healthApi, 'fetchBackendHealth').mockResolvedValue({
       status: 'ok',
@@ -102,20 +118,33 @@ export function mockWorkspaceApis(options: {
       environment: 'test',
       database: 'ok',
     }),
-    system: vi.spyOn(systemApi, 'getSystemInfo').mockResolvedValue(SYSTEM_INFO),
-    listDatasets: vi.spyOn(datasetsApi, 'listAllDatasets').mockResolvedValue(datasets),
-    getSession: vi.spyOn(sessionsApi, 'getSession').mockResolvedValue(session),
-    createSession: vi.spyOn(sessionsApi, 'createSession').mockResolvedValue(session),
+    system: vi.spyOn(systemApi, 'getSystemInfo').mockResolvedValue({ ...SYSTEM_INFO, ...options.system }),
+    listAllDatasets: vi.spyOn(workspaceApi, 'listAllDatasets').mockResolvedValue(datasets),
+    // Used by the phase 3 Copilot components.
+    listDatasets: vi
+      .spyOn(datasetsApi, 'list')
+      .mockResolvedValue({ items: datasets, total: datasets.length, limit: 20, offset: 0 }),
     listSessions: vi
-      .spyOn(sessionsApi, 'listSessions')
-      .mockResolvedValue({ items: [session], total: 1, limit: 10, offset: 0 }),
-    updateSelection: vi
-      .spyOn(sessionsApi, 'updateSessionDatasets')
-      .mockImplementation(async (_id, payload) => ({ ...session, ...payload })),
-    listMessages: vi.spyOn(sessionsApi, 'listMessages').mockResolvedValue(options.messages ?? []),
-    clearMessages: vi.spyOn(sessionsApi, 'clearMessages').mockResolvedValue(undefined),
-    suggestions: vi
-      .spyOn(datasetsApi, 'getChartSuggestions')
-      .mockImplementation(async (id) => ({ dataset_id: id, dataset_name: id, charts: [] })),
+      .spyOn(sessionsApi, 'list')
+      .mockResolvedValue({ items: sessions, total: sessions.length, limit: 50, offset: 0 }),
+    createSession: vi
+      .spyOn(sessionsApi, 'create')
+      .mockImplementation(async (input) => makeSessionDetail({ title: input.title ?? 'Analysis', dataset_ids: input.dataset_ids ?? [] })),
+    generateChart: vi.spyOn(workspaceApi, 'generateChart').mockImplementation(async (id, spec) =>
+      makeChart(spec.chart_type, { dataset_id: id, title: spec.title }),
+    ),
+    fetchDataset: vi
+      .spyOn(datasetsApi, 'get')
+      .mockImplementation(async (id) => makeDetail(id, datasets.find((d) => d.id === id)?.filename ?? id)),
   };
+}
+
+/** Seed the browser-persisted workspace selection (key `dac.selection`). */
+export function seedSelection(selectedIds: string[], activeId: string | null = selectedIds[0] ?? null): void {
+  window.localStorage.setItem('dac.selection', JSON.stringify({ selectedIds, activeId }));
+}
+
+export function storedSelection(): { selectedIds: string[]; activeId: string | null } | null {
+  const raw = window.localStorage.getItem('dac.selection');
+  return raw ? (JSON.parse(raw) as { selectedIds: string[]; activeId: string | null }) : null;
 }

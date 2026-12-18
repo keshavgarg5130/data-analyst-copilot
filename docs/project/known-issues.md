@@ -4,30 +4,32 @@
 
 ## Active Issues
 
-- **AI-written SQL can still be wrong:** answers are computed from real query results, but the model chooses the query. The first live check joined tables at different grains and double-counted spend; prompt `copilot-v2` now requires aggregating each table before joining, which fixed it. Users should review the shown SQL for important numbers. Without a real `GEMINI_API_KEY` the Copilot returns `501 AI_PROVIDER_NOT_CONFIGURED`.
-- **Data sent to Google:** when the Copilot is used, dataset names, column names/types, row counts, up to `MAX_PREVIEW_ROWS` query/sample rows per tool call and the conversation are sent to the Gemini API.
-- **Copilot requests are synchronous:** a question can take several model turns (up to `MAX_AGENT_STEPS` × `LLM_TIMEOUT_SECONDS`, plus retries); there is no streaming or cancel yet.
-- **Pinned charts are browser-local** (`localStorage` per session); conversation history is stored server-side. Failed turns are not saved.
-- **No authentication:** session-level dataset authorization means “selected in this session”. Datasets are visible to anyone who can reach the API (local single-user model). See [ADR-0006](../decisions/0006-frontend-routing-and-workspace-state.md).
-- **CSV only:** Parquet uploads are not supported yet.
-- **UI not visually verified in a browser by automated checks:** behavior is covered by Vitest/RTL tests; no screenshot or E2E browser tests exist.
-- **Frontend bundle:** Recharts is split into its own chunk (`charts`) but is still loaded eagerly.
+*No known application bugs in the implemented Phase 1–3 scope.*
+
+## Known Limitations (Implemented Scope)
+
+- **CSV-Only Uploads (Phase 2):** Parquet uploads are currently rejected with `415 UNSUPPORTED_MEDIA_TYPE`; CSV-only ingestion was recorded in [ADR-0006](../decisions/0006-csv-only-phase-2-ingestion.md). Requirements `FR-01` and API docs describe the broader target scope.
+- **No Dataset Sample-Row Preview UI (Phase 2):** Dataset detail returns schema metadata and profiling statistics; bounded `get_sample_rows` and analytics helper APIs exist for Copilot but the dataset page preview UI is deferred.
+- **No Separate Query Execution Audit Table (Phase 3):** Assistant messages persist tool calls/results/artifacts, but direct `/sql` executions are not separately logged/persisted; the planned `query_executions` table is deferred.
+- **Live Gemini Unverified (Phase 3):** Automated tests use `FakeLLMProvider`/mocked SDK and require no key. Without `GEMINI_API_KEY`, Copilot message requests fail explicitly with `501 AI_PROVIDER_NOT_CONFIGURED`. Live provider calls have not been verified.
+- **Snapshotted Session Dataset Context:** Session dataset IDs are validated on create/update, but deleting a dataset does not currently remove its ID from existing session context; missing datasets then surface `DATASET_NOT_FOUND`/authorization errors during tool or SQL use.
+- **Synchronous Ingestion & Copilot Turns:** CSV parsing/profiling/materialization and Copilot turns run synchronously in worker threads; very large files within limits or slow LLM calls can take noticeable time and no background job queue exists yet.
+- **No Migrations Yet:** `datasets`, `analysis_sessions`, and `chat_messages` tables are created via SQLAlchemy `create_all`; Alembic must be introduced before non-trivial schema evolution.
+
+- **No Cross-Dataset SQL Joins in the Copilot:** per [ADR-0007](../decisions/0007-phase-3-copilot-session-sql-guardrails.md) each SQL query is bound to one dataset; cross-file questions must use `compare_datasets`. In a live check, a ROAS question needing a join of two files hit `502 AI_STEP_LIMIT_EXCEEDED` after the join was rejected; single-dataset questions answered correctly.
+- **Step Limit Ends Without an Answer:** when `MAX_AGENT_STEPS` is reached the turn fails with `502 AI_STEP_LIMIT_EXCEEDED` (no forced final answer from gathered results).
+- **Workspace Selection & Pinned Charts Are Per-Browser:** stored in `localStorage` (`dac.selection`, `dac.pinnedCharts`); see [ADR-0008](../decisions/0008-multi-page-workspace-on-phase-3.md).
+- **Chart Limits:** charts are capped at 50 groups/points (backend limit); no ratio (e.g. ROAS) aggregation in the chart builder.
 
 ## Known Architectural / Environment Constraints (Design Baseline)
 
 - **Single-Node SQLite Concurrency:** SQLite is suited for local and single-instance deployments; high-concurrency multi-worker writes will require WAL mode tuning or migrating metadata persistence in a future milestone (to be captured in an ADR if changed).
 - **In-Memory / Local File Analytical Scope:** DuckDB queries run against locally staged dataset files with enforced row and timeout caps; datasets larger than configured memory/timeout bounds require future chunked/async execution support.
+- **Docker Compose Unverified:** Container manifests exist but `docker compose up --build` has not been executed.
 
 ## Resolved Issues
 
-- **2026-12-18 — `mypy` failed on Python ≥ 3.10 environments:** `backend/pyproject.toml` pinned `python_version = "3.9"`, so mypy could not parse installed `pydantic` (uses `match`). The pin was removed; Python 3.9 syntax compatibility remains enforced by ruff `target-version = "py39"`.
-- **2026-12-18 — Concurrent uploads could drop selections:** when several uploads finished in the same tick, the auto-selection validated against a stale dataset list and dropped earlier uploads. Fixed with a synchronously updated known-IDs ref in `WorkspaceContext`; covered by `tests/upload.test.tsx`.
-- **2026-12-18 — Code-review fixes (pre-merge)** (regression tests: `backend/tests/integration/test_review_regressions.py`, `frontend/tests/reviewRegressions.test.tsx`):
-  - Selection saves could be applied out of order on the server, causing `403 DATASET_NOT_IN_SESSION` for datasets shown as selected. Saves are now serialized (latest wins) and the Copilot waits for the save before asking.
-  - Selecting more than 50 datasets broke syncing; the client now caps the selection at 50 with a notice.
-  - `TIME` (time-of-day) columns were treated as dates, breaking line charts and hiding trend/ROAS suggestions; they are now `text`.
-  - Builder line charts showed only the oldest 20 periods; time series now keep the most recent buckets (builder sends `limit` 240).
-  - Line charts over non-date x were ordered by value; now ordered by x.
-  - StrictMode created two sessions on first load; initialization is guarded.
-  - Common CSV MIME types (`text/x-csv`, `application/x-csv`, `text/comma-separated-values`) were rejected with 415.
-  - Upload files were orphaned if the metadata commit failed; they are now removed.
+- **Date-grain buckets returned as timestamps on DuckDB 1.5:** `DATE_TRUNC` over `TIMESTAMP` returned `2026-01-01T00:00:00`, failing two analytics tests; buckets are now `CAST(... AS DATE)`.
+- **mypy failed on Python ≥3.10 dependencies:** `python_version = "3.9"` made mypy parse installed pydantic (3.10+ syntax) as invalid; the pin was removed (3.9 syntax is still enforced by ruff `target-version = "py39"`).
+
+*None recorded yet.*

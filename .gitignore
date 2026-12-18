@@ -33,3 +33,4 @@ data/
 # OS / Editor
 .DS_Store
 Thumbs.db
+.tools/

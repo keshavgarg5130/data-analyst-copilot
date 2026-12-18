@@ -1,6 +1,6 @@
 # API Documentation
 
-> **Status:** Health, datasets, charts, data quality, sessions, Gemini-backed Copilot queries, conversation history and system info are implemented. Update this document whenever any endpoint is added, modified, or removed.
+> **Status:** Phase 1, Phase 2, and Phase 3 endpoints are implemented and verified offline (health/readiness, CSV dataset management, dataset analytics helpers, session CRUD/history, Copilot messages, and direct session SQL). Live Gemini execution is unverified without `GEMINI_API_KEY`. Update this document whenever any endpoint is added, modified, or removed.
 
 ## API Conventions
 
@@ -25,20 +25,17 @@ All `4xx` and `5xx` responses must return:
 
 ## Contract Specification
 
-- [API Contracts](api-contracts.md) — Request/response schemas, examples, and error codes (implemented and planned)
+- [API Contracts](api-contracts.md) — Implemented endpoint details, request/response schemas, examples, and error codes
 
-## Planned Endpoint Groups
+## Endpoint Groups
 
 Endpoint details will be documented here as each module is implemented via [.agent/workflows/add-api-endpoint.md](../../.agent/workflows/add-api-endpoint.md):
 
-| Resource Group | Planned / Implemented Prefix | Status |
+| Resource Group | Implemented Prefix | Status |
 | :--- | :--- | :--- |
 | Health & Readiness | `/api/v1/health`, `/health`, `/ready` | Implemented & Verified (Phase 1) |
-| Datasets (upload, list, profile, delete) | `/api/v1/datasets` | Implemented & Verified (CSV only) |
-| Data quality | `/api/v1/datasets/{id}/quality` | Implemented & Verified |
-| Charts (compute, suggestions) | `/api/v1/datasets/{id}/charts`, `/charts/suggestions` | Implemented & Verified |
-| Analysis sessions (multi-dataset selection) | `/api/v1/sessions`, `/sessions/{id}/datasets` | Implemented & Verified |
-| Copilot query (Gemini agent) | `/api/v1/sessions/{session_id}/queries` | Implemented & Verified (fake-model tests); `501` without `GEMINI_API_KEY` |
-| Copilot history | `/api/v1/sessions/{session_id}/messages` (`GET`, `DELETE`) | Implemented & Verified |
-| Direct SQL re-run | `/api/v1/sessions/{session_id}/sql` | Planned (Phase 3) |
-| System info | `/api/v1/system` | Implemented & Verified |
+| Datasets (upload, list, detail, delete) | `/api/v1/datasets` | Implemented & Verified (Phase 2, CSV-only) |
+| Dataset Analytics Helpers | `/api/v1/datasets/{dataset_id}/(schema|profile|analyze)` | Implemented & Verified (Phase 3) |
+| Analysis Sessions & History | `/api/v1/sessions` | Implemented & Verified offline (Phase 3) |
+| Copilot Messages & Direct SQL | `/api/v1/sessions/{session_id}/(messages|sql)` | Implemented & Verified offline (Phase 3); live Gemini single-dataset turn verified 2026-12-18 |
+| System (non-secret config) | `/api/v1/system` | Implemented & Verified |

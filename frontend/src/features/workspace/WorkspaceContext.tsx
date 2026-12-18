@@ -9,73 +9,21 @@ import {
   type ReactNode,
 } from 'react';
 
-import { toErrorShape } from '../../api/client';
-import { listAllDatasets } from '../../api/datasets';
-import {
-  clearMessages,
-  createSession,
-  getSession,
-  listMessages,
-  updateSessionDatasets,
-} from '../../api/sessions';
-import type {
-  ApiClientErrorShape,
-  AsyncState,
-  CellValue,
-  ChartRequest,
-  ChartResponse,
-  DatasetSummary,
-  ResultColumn,
-  SessionMessage,
-} from '../../api/types';
-import {
-  SESSION_KEY,
-  pinnedChartsKey,
-  readJson,
-  removeKey,
-  writeJson,
-} from './storage';
+import type { AsyncState, DatasetSummary } from '../../api/types';
+import { listAllDatasets } from '../../api/workspace';
+import type { ChartSpec } from '../../api/workspaceTypes';
+import { toErrorShape } from '../../utils/errors';
+import { PINNED_CHARTS_KEY, SELECTION_KEY, readJson, removeKey, writeJson } from './storage';
 
 export interface PinnedChart {
   id: string;
   datasetId: string;
-  spec: ChartRequest;
+  spec: ChartSpec;
   createdAt: string;
 }
 
-export interface ChatMessage {
-  id: string;
-  role: 'user' | 'assistant' | 'error';
-  content: string;
-  datasetIds: string[];
-  createdAt: string;
-  errorCode?: string;
-  sql?: string | null;
-  columns?: ResultColumn[] | null;
-  rows?: CellValue[][] | null;
-  truncated?: boolean;
-  chart?: ChartResponse | null;
-  chartSpec?: Record<string, unknown> | null;
-}
-
-export function fromSessionMessage(m: SessionMessage): ChatMessage {
-  return {
-    id: m.id,
-    role: m.role,
-    content: m.content,
-    datasetIds: m.dataset_ids,
-    createdAt: m.created_at,
-    sql: m.sql,
-    columns: m.columns,
-    rows: m.rows,
-    truncated: m.truncated,
-    chart: m.chart,
-    chartSpec: m.chart_spec,
-  };
-}
-
-/** Must match the backend limit on `dataset_ids` (schemas/session.py). */
-export const MAX_SELECTED_DATASETS = 50;
+/** Must match the backend limit on session `dataset_ids` (schemas/session.py). */
+export const MAX_SELECTED_DATASETS = 10;
 
 interface Selection {
   selectedIds: string[];
@@ -86,13 +34,8 @@ export interface WorkspaceContextValue {
   datasets: AsyncState<DatasetSummary[]>;
   refreshDatasets: () => Promise<void>;
   datasetById: Map<string, DatasetSummary>;
-  sessionId: string | null;
-  sessionError: ApiClientErrorShape | null;
-  syncError: ApiClientErrorShape | null;
   selectionNotice: string | null;
   dismissSelectionNotice: () => void;
-  /** Resolves true once the server holds the current selection (retries a failed save). */
-  whenSelectionSynced: () => Promise<boolean>;
   selectedIds: string[];
   activeId: string | null;
   selectedDatasets: DatasetSummary[];
@@ -103,12 +46,9 @@ export interface WorkspaceContextValue {
   clearSelection: () => void;
   setActive: (id: string) => void;
   pinnedCharts: PinnedChart[];
-  pinChart: (datasetId: string, spec: ChartRequest) => void;
+  pinChart: (datasetId: string, spec: ChartSpec) => void;
   unpinChart: (id: string) => void;
-  messages: ChatMessage[];
-  appendMessage: (message: Omit<ChatMessage, 'id' | 'createdAt'>) => void;
-  clearConversation: () => Promise<void>;
-  resetWorkspace: () => Promise<void>;
+  resetWorkspace: () => void;
 }
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
@@ -128,20 +68,25 @@ function isPinnedList(value: unknown): value is PinnedChart[] {
         v !== null &&
         typeof (v as PinnedChart).id === 'string' &&
         typeof (v as PinnedChart).datasetId === 'string' &&
-        typeof (v as PinnedChart).spec === 'object',
+        typeof (v as PinnedChart).spec === 'object' &&
+        (v as PinnedChart).spec !== null &&
+        typeof (v as PinnedChart).spec.x_column === 'string',
     )
   );
 }
 
-function selectionKey(selection: Selection): string {
-  return `${selection.activeId ?? ''}|${selection.selectedIds.join(',')}`;
+function isSelection(value: unknown): value is Selection {
+  if (typeof value !== 'object' || value === null) return false;
+  const v = value as Selection;
+  return (
+    Array.isArray(v.selectedIds) &&
+    v.selectedIds.every((id) => typeof id === 'string') &&
+    (v.activeId === null || typeof v.activeId === 'string')
+  );
 }
 
 /** Keep selection valid: only existing datasets, active always one of the selected. */
-export function normalizeSelection(
-  selection: Selection,
-  existing: Set<string> | null,
-): Selection {
+export function normalizeSelection(selection: Selection, existing: Set<string> | null): Selection {
   const selectedIds = existing
     ? selection.selectedIds.filter((id) => existing.has(id))
     : selection.selectedIds;
@@ -153,103 +98,40 @@ export function normalizeSelection(
 }
 
 /**
- * Workspace state shared by every page: dataset list, the analysis session (persisted
- * server-side with its selected/active datasets), pinned charts and the chat transcript.
+ * Workspace state shared by every page: the dataset list, which datasets are selected for
+ * analysis (and which one is active), and pinned charts. Selection and pins persist in the
+ * browser; Copilot conversations persist server-side in analysis sessions.
  */
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [datasets, setDatasets] = useState<AsyncState<DatasetSummary[]>>({ status: 'loading' });
-  const [sessionId, setSessionId] = useState<string | null>(null);
-  const [sessionError, setSessionError] = useState<ApiClientErrorShape | null>(null);
-  const [syncError, setSyncError] = useState<ApiClientErrorShape | null>(null);
-  const [selection, setSelectionState] = useState<Selection>({ selectedIds: [], activeId: null });
-  // Mirror of `selection` so updates can be computed and synced outside React updaters
-  // (StrictMode double-invokes updaters, which must stay side-effect free).
+  const [selection, setSelectionState] = useState<Selection>(() =>
+    readJson(SELECTION_KEY, isSelection, { selectedIds: [], activeId: null }),
+  );
+  // Mirror of `selection` so updates are computed outside React updaters (StrictMode
+  // double-invokes updaters, which must stay side-effect free).
   const selectionRef = useRef<Selection>(selection);
   const setSelection = useCallback((next: Selection) => {
     selectionRef.current = next;
     setSelectionState(next);
+    writeJson(SELECTION_KEY, next);
   }, []);
-  const [pinnedCharts, setPinnedCharts] = useState<PinnedChart[]>([]);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [pinnedCharts, setPinnedCharts] = useState<PinnedChart[]>(() =>
+    readJson(PINNED_CHARTS_KEY, isPinnedList, []),
+  );
   const [selectionNotice, setSelectionNotice] = useState<string | null>(null);
-  const sessionIdRef = useRef<string | null>(null);
-  // Selection saves are serialized: at most one PUT in flight, always sending the latest
-  // selection, so the server can never apply an older selection after a newer one.
-  const syncedKeyRef = useRef<string | null>(null);
-  const inFlightRef = useRef<Promise<boolean> | null>(null);
-  const initStartedRef = useRef(false);
 
   const refreshDatasets = useCallback(async () => {
     try {
       const items = await listAllDatasets();
       setDatasets({ status: 'success', data: items });
     } catch (err: unknown) {
-      setDatasets({ status: 'error', error: toErrorShape(err) });
+      setDatasets({ status: 'error', error: toErrorShape(err, 'Could not load datasets.') });
     }
   }, []);
 
-  const loadSessionState = useCallback((id: string, ids: string[], active: string | null) => {
-    setSessionId(id);
-    sessionIdRef.current = id;
-    syncedKeyRef.current = selectionKey({ selectedIds: ids, activeId: active });
-    setSelection({ selectedIds: ids, activeId: active });
-    setPinnedCharts(readJson(pinnedChartsKey(id), isPinnedList, []));
-    setMessages([]);
-    listMessages(id)
-      .then((items) => {
-        if (sessionIdRef.current === id) setMessages(items.map(fromSessionMessage));
-      })
-      .catch((err: unknown) => {
-        if (sessionIdRef.current !== id) return;
-        const e = toErrorShape(err);
-        setMessages([
-          {
-            id: newId(),
-            role: 'error',
-            content: `Conversation history could not be loaded: ${e.message}`,
-            datasetIds: [],
-            createdAt: new Date().toISOString(),
-            errorCode: e.code,
-          },
-        ]);
-      });
-  }, [setSelection]);
-
-  const startSession = useCallback(async () => {
-    const created = await createSession({ dataset_ids: [], active_dataset_id: null });
-    writeJson(SESSION_KEY, created.id);
-    loadSessionState(created.id, created.dataset_ids, created.active_dataset_id);
-  }, [loadSessionState]);
-
-  // Initial load: datasets + restore (or create) the persisted analysis session.
-  // Guarded so StrictMode's double effect run cannot create two sessions.
   useEffect(() => {
-    if (initStartedRef.current) return;
-    initStartedRef.current = true;
     void refreshDatasets();
-    const storedId = readJson<string | null>(
-      SESSION_KEY,
-      (v): v is string => typeof v === 'string',
-      null,
-    );
-    const restore = async () => {
-      try {
-        if (typeof storedId === 'string') {
-          try {
-            const session = await getSession(storedId);
-            loadSessionState(session.id, session.dataset_ids, session.active_dataset_id);
-            return;
-          } catch (err: unknown) {
-            if (toErrorShape(err).statusCode !== 404) throw err;
-          }
-        }
-        await startSession();
-      } catch (err: unknown) {
-        setSessionError(toErrorShape(err));
-      }
-    };
-    void restore();
-  }, [refreshDatasets, loadSessionState, startSession]);
+  }, [refreshDatasets]);
 
   const existingIds = useMemo(
     () => (datasets.status === 'success' ? new Set(datasets.data.map((d) => d.id)) : null),
@@ -271,35 +153,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     }
   }, [existingIds, setSelection]);
 
-  const syncSelection = useCallback((): Promise<boolean> => {
-    if (inFlightRef.current) return inFlightRef.current;
-    const run = async (): Promise<boolean> => {
-      for (;;) {
-        const id = sessionIdRef.current;
-        if (!id) return false;
-        const target = selectionRef.current;
-        const key = selectionKey(target);
-        if (key === syncedKeyRef.current) return true;
-        try {
-          await updateSessionDatasets(id, {
-            dataset_ids: target.selectedIds,
-            active_dataset_id: target.activeId,
-          });
-          syncedKeyRef.current = key;
-          setSyncError(null);
-        } catch (err: unknown) {
-          setSyncError(toErrorShape(err));
-          return false;
-        }
-      }
-    };
-    const promise = run().finally(() => {
-      inFlightRef.current = null;
-    });
-    inFlightRef.current = promise;
-    return promise;
-  }, []);
-
   const applySelection = useCallback(
     (updater: (prev: Selection) => Selection) => {
       let next = normalizeSelection(updater(selectionRef.current), knownIdsRef.current);
@@ -313,9 +166,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         );
       }
       setSelection(next);
-      void syncSelection();
     },
-    [setSelection, syncSelection],
+    [setSelection],
   );
 
   const toggleDataset = useCallback(
@@ -375,57 +227,27 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     [applySelection],
   );
 
-  const pinChart = useCallback(
-    (datasetId: string, spec: ChartRequest) => {
-      setPinnedCharts((prev) => {
-        const next = [
-          { id: newId(), datasetId, spec, createdAt: new Date().toISOString() },
-          ...prev,
-        ];
-        if (sessionId) writeJson(pinnedChartsKey(sessionId), next);
-        return next;
-      });
-    },
-    [sessionId],
-  );
-
-  const unpinChart = useCallback(
-    (id: string) => {
-      setPinnedCharts((prev) => {
-        const next = prev.filter((c) => c.id !== id);
-        if (sessionId) writeJson(pinnedChartsKey(sessionId), next);
-        return next;
-      });
-    },
-    [sessionId],
-  );
-
-  // Messages are persisted by the backend on successful answers; local appends cover the
-  // optimistic question and error turns, which are intentionally not stored server-side.
-  const appendMessage = useCallback((message: Omit<ChatMessage, 'id' | 'createdAt'>) => {
-    setMessages((prev) => [...prev, { ...message, id: newId(), createdAt: new Date().toISOString() }]);
+  const pinChart = useCallback((datasetId: string, spec: ChartSpec) => {
+    setPinnedCharts((prev) => {
+      const next = [{ id: newId(), datasetId, spec, createdAt: new Date().toISOString() }, ...prev];
+      writeJson(PINNED_CHARTS_KEY, next);
+      return next;
+    });
   }, []);
 
-  const clearConversation = useCallback(async () => {
-    if (!sessionId) return;
-    try {
-      await clearMessages(sessionId);
-      setMessages([]);
-    } catch (err: unknown) {
-      const e = toErrorShape(err);
-      appendMessage({ role: 'error', content: `Could not clear the conversation: ${e.message}`, datasetIds: [], errorCode: e.code });
-    }
-  }, [sessionId, appendMessage]);
+  const unpinChart = useCallback((id: string) => {
+    setPinnedCharts((prev) => {
+      const next = prev.filter((c) => c.id !== id);
+      writeJson(PINNED_CHARTS_KEY, next);
+      return next;
+    });
+  }, []);
 
-  const resetWorkspace = useCallback(async () => {
-    if (sessionId) removeKey(pinnedChartsKey(sessionId));
-    try {
-      setSessionError(null);
-      await startSession();
-    } catch (err: unknown) {
-      setSessionError(toErrorShape(err));
-    }
-  }, [sessionId, startSession]);
+  const resetWorkspace = useCallback(() => {
+    removeKey(PINNED_CHARTS_KEY);
+    setPinnedCharts([]);
+    setSelection({ selectedIds: [], activeId: null });
+  }, [setSelection]);
 
   const datasetById = useMemo(
     () =>
@@ -445,12 +267,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     datasets,
     refreshDatasets,
     datasetById,
-    sessionId,
-    sessionError,
-    syncError,
     selectionNotice,
     dismissSelectionNotice: () => setSelectionNotice(null),
-    whenSelectionSynced: syncSelection,
     selectedIds: selection.selectedIds,
     activeId: selection.activeId,
     selectedDatasets,
@@ -463,9 +281,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     pinnedCharts,
     pinChart,
     unpinChart,
-    messages,
-    appendMessage,
-    clearConversation,
     resetWorkspace,
   };
 

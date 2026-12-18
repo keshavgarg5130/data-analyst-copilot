@@ -1,7 +1,7 @@
 # backend/AGENTS.md — Backend Scoped Instructions
 
 > **Scope:** Applies to all files under `backend/`. Extends—and never overrides—the root [AGENTS.md](../AGENTS.md).
-> **Current State:** Health, datasets, quality, charts, sessions, queries and system routes implemented (`repositories/`, `analytics/` engine/charts/quality, `services/` dataset/chart/session). `ai/providers/gemini.py`, `ai/tools/registry.py` and `ai/agent/orchestrator.py` implement the Copilot; tests must use fake providers (`get_provider_factory` override), never live Gemini.
+> **Current State:** Phases 1–3 implemented and verified offline: foundation, CSV dataset workflow, persistent sessions/messages (`api/routes/sessions.py`, `db/models/{analysis_session,chat_message}.py`, repositories/services/schemas), Gemini adapter (`ai/providers/{base,gemini,fake,factory}.py`), bounded tool-calling orchestrator (`ai/agent/orchestrator.py`), 8-tool registry (`ai/tools/registry.py`), and read-only DuckDB SQL validation/execution plus analytics (`analytics/{duckdb_runner,analytics_service}.py`, `api/routes/analytics.py`). Live Gemini calls require `GEMINI_API_KEY`; Parquet ingestion, Docker verification, and a separate query-execution audit table are deferred.
 
 ---
 
@@ -21,8 +21,8 @@ backend/
 │   ├── db/                 # SQLAlchemy engine/session lifecycle (database.py) & ORM models/
 │   ├── schemas/            # Pydantic v2 request/response DTOs
 │   ├── services/           # Business logic, orchestration, DuckDB/Pandas & AI workflows
-│   ├── repositories/       # (planned Phase 2+) SQLAlchemy persistence operations
-│   ├── analytics/          # (planned Phase 2+) DuckDB runner, SQL safety validator, Pandas profiler
+│   ├── repositories/       # SQLAlchemy persistence operations (dataset repository implemented)
+│   ├── analytics/          # CSV ingestion, Pandas profiler, DuckDB store, SQL validator/runner, AnalyticsService
 │   └── ai/                 # LLM provider abstraction, agent/ orchestrator, tools/ registry
 └── tests/                  # Pytest unit & integration tests
 ```
@@ -59,7 +59,7 @@ backend/
 - Never use legacy `Query` API (`session.query(...)`); use `select(...)`, `session.execute(...)`, and `scalars(...)`.
 - Manage sessions via FastAPI dependency injection (`yield session`) with explicit commit/rollback boundaries in the service layer—never commit inside repository methods unless explicitly documented as a unit-of-work boundary.
 - Enable SQLite foreign-key enforcement (`PRAGMA foreign_keys=ON`) on connection initialization.
-- Keep ORM models focused on metadata (`datasets`, `analysis_sessions`, `messages`, `query_executions`); do not store large tabular payloads inside SQLite blobs.
+- Keep ORM models focused on metadata (`datasets`, `analysis_sessions`, `chat_messages`; a separate `query_executions` audit table remains deferred); persisted assistant artifacts are bounded JSON and large raw tabular payloads should not be stored.
 
 ---
 

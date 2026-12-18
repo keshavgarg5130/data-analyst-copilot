@@ -11,7 +11,7 @@ import { Sidebar } from './Sidebar';
 export function AppShell() {
   const [navOpen, setNavOpen] = useState(false);
   const { state: healthState, refresh } = useBackendHealth();
-  const { sessionError, syncError, selectionNotice, dismissSelectionNotice } = useWorkspace();
+  const { selectionNotice, dismissSelectionNotice } = useWorkspace();
 
   return (
     <div className="flex h-screen overflow-hidden bg-slate-950 text-slate-100">
@@ -33,20 +33,6 @@ export function AppShell() {
                 code={healthState.error.code}
                 message={healthState.error.message}
                 onRetry={refresh}
-              />
-            ) : null}
-            {sessionError ? (
-              <ErrorBanner
-                title="Workspace session unavailable"
-                code={sessionError.code}
-                message={`${sessionError.message} Dataset selection will not be saved.`}
-              />
-            ) : null}
-            {syncError ? (
-              <ErrorBanner
-                title="Dataset selection not saved"
-                code={syncError.code}
-                message={syncError.message}
               />
             ) : null}
             {selectionNotice ? (

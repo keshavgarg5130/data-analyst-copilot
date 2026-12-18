@@ -2,8 +2,8 @@ import { AlertTriangle, CheckCircle2, Info, ShieldCheck, XOctagon } from 'lucide
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
-import { getDatasetQuality } from '../api/datasets';
-import type { DatasetQuality, QualityFinding } from '../api/types';
+import { datasetsApi } from '../api/datasets';
+import { detectOutliers } from '../api/workspace';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
 import { PageHeader } from '../components/ui/PageHeader';
@@ -11,6 +11,7 @@ import { Panel } from '../components/ui/Panel';
 import { LoadingBlock } from '../components/ui/Skeleton';
 import { StatCard } from '../components/ui/StatCard';
 import { DatasetSelector } from '../features/datasets/DatasetSelector';
+import { buildQualityReport, type QualityFinding, type QualityReport as Report } from '../features/quality/buildQuality';
 import { useWorkspace } from '../features/workspace/WorkspaceContext';
 import { useAsync } from '../hooks/useAsync';
 import { formatNumber, round } from '../utils/format';
@@ -44,17 +45,25 @@ function Findings({ findings }: { findings: QualityFinding[] }) {
   );
 }
 
-function QualityReport({ report }: { report: DatasetQuality }) {
+/** Profile (missing, duplicates, uniqueness) plus IQR outliers for numeric columns. */
+async function loadQuality(datasetId: string, signal: AbortSignal): Promise<Report> {
+  const dataset = await datasetsApi.get(datasetId, signal);
+  const numeric = dataset.profile.columns.filter((c) => c.semantic_type === 'numeric').map((c) => c.name);
+  const outliers = numeric.length > 0 ? await detectOutliers(datasetId, numeric, signal) : null;
+  return buildQualityReport(dataset, outliers);
+}
+
+function QualityReport({ report }: { report: Report }) {
   return (
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Rows" value={formatNumber(report.row_count)} />
-        <StatCard label="Columns" value={formatNumber(report.column_count)} />
-        <StatCard label="Missing cells" value={`${report.missing_cell_pct}%`} hint={`${formatNumber(report.missing_cell_count)} empty cells`} />
-        <StatCard label="Duplicate rows" value={formatNumber(report.duplicate_row_count)} hint="Exact duplicates of another row" />
+        <StatCard label="Rows" value={formatNumber(report.rowCount)} />
+        <StatCard label="Columns" value={formatNumber(report.columnCount)} />
+        <StatCard label="Missing cells" value={`${report.missingCellPct}%`} hint={`${formatNumber(report.missingCellCount)} empty cells`} />
+        <StatCard label="Duplicate rows" value={formatNumber(report.duplicateRowCount)} hint="Exact duplicates of another row" />
       </div>
 
-      <Panel title="Findings" subtitle="Missing values, duplicates, constant columns and 1.5×IQR outliers">
+      <Panel title="Findings" subtitle="Missing values, duplicates, constant columns and 1.5×IQR outliers (numeric columns)">
         <Findings findings={report.findings} />
       </Panel>
 
@@ -79,19 +88,19 @@ function QualityReport({ report }: { report: DatasetQuality }) {
                   <td className="px-2 py-2">
                     <div className="flex items-center gap-2">
                       <div className="h-1.5 w-20 overflow-hidden rounded-full bg-slate-800" aria-hidden="true">
-                        <div className={`h-full ${c.null_pct > 20 ? 'bg-amber-400' : 'bg-indigo-400'}`} style={{ width: `${Math.min(100, c.null_pct)}%` }} />
+                        <div className={`h-full ${c.missingPct > 20 ? 'bg-amber-400' : 'bg-indigo-400'}`} style={{ width: `${Math.min(100, c.missingPct)}%` }} />
                       </div>
                       <span className="tabular-nums text-xs text-slate-300">
-                        {c.null_pct}% ({formatNumber(c.null_count)})
+                        {c.missingPct}% ({formatNumber(c.missingCount)})
                       </span>
                     </div>
                   </td>
-                  <td className="px-2 py-2 text-right tabular-nums text-slate-300">{formatNumber(c.distinct_count)}</td>
+                  <td className="px-2 py-2 text-right tabular-nums text-slate-300">{formatNumber(c.uniqueCount)}</td>
                   <td className="px-2 py-2 text-right tabular-nums text-slate-300">
-                    {c.outlier_count === null ? <span className="text-slate-600" title="Only computed for numeric columns">n/a</span> : formatNumber(c.outlier_count)}
+                    {c.outlierCount === null ? <span className="text-slate-600" title="Only computed for numeric columns">n/a</span> : formatNumber(c.outlierCount)}
                   </td>
                   <td className="px-4 py-2 text-xs tabular-nums text-slate-400">
-                    {c.lower_bound !== null && c.upper_bound !== null ? `${round(c.lower_bound, 3)} – ${round(c.upper_bound, 3)}` : <span className="text-slate-600">n/a</span>}
+                    {c.lowerBound !== null && c.upperBound !== null ? `${round(c.lowerBound, 3)} – ${round(c.upperBound, 3)}` : <span className="text-slate-600">n/a</span>}
                   </td>
                 </tr>
               ))}
@@ -113,7 +122,7 @@ export function QualityPage() {
       : candidates.some((d) => d.id === activeId)
         ? activeId
         : (candidates[0]?.id ?? null);
-  const { state, reload } = useAsync((signal) => getDatasetQuality(currentId as string, signal), currentId);
+  const { state, reload } = useAsync((signal) => loadQuality(currentId as string, signal), currentId);
 
   return (
     <div className="space-y-6">
@@ -142,7 +151,7 @@ export function QualityPage() {
                 onClick={() => setChosen(d.id)}
                 className={`-mb-px border-b-2 px-3 py-2 text-sm ${d.id === currentId ? 'border-indigo-400 text-slate-100' : 'border-transparent text-slate-400 hover:text-slate-200'}`}
               >
-                {d.name}
+                {d.filename}
               </button>
             ))}
           </div>

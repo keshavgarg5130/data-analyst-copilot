@@ -1,13 +1,6 @@
-"""SQLAlchemy 2.0 ORM declarative base and models package."""
+from app.db.models.analysis_session import AnalysisSession
+from app.db.models.base import Base, TimestampMixin, utc_now
+from app.db.models.chat_message import ChatMessage
+from app.db.models.dataset import Dataset
 
-from app.db.models.base import Base, TimestampMixin
-from app.db.models.dataset import AnalysisMessage, AnalysisSession, Dataset, SessionDataset
-
-__all__ = [
-    "AnalysisMessage",
-    "AnalysisSession",
-    "Base",
-    "Dataset",
-    "SessionDataset",
-    "TimestampMixin",
-]
+__all__ = ["AnalysisSession", "Base", "ChatMessage", "Dataset", "TimestampMixin", "utc_now"]

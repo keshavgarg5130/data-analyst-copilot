@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { toErrorShape } from '../api/client';
+import { toErrorShape } from '../utils/errors';
 import type { AsyncState } from '../api/types';
 
 export interface UseAsyncResult<T> {
@@ -30,7 +30,7 @@ export function useAsync<T>(
         if (!controller.signal.aborted) setState({ status: 'success', data });
       })
       .catch((err: unknown) => {
-        if (!controller.signal.aborted) setState({ status: 'error', error: toErrorShape(err) });
+        if (!controller.signal.aborted) setState({ status: 'error', error: toErrorShape(err, 'The request failed.') });
       });
     return () => controller.abort();
     // Keyed by `key`/`token` (not `loader`) so inline loaders do not refetch every render.

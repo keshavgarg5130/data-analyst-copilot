@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 
-import { toErrorShape } from '../../api/client';
-import { uploadDataset } from '../../api/datasets';
+import { toErrorShape } from '../../utils/errors';
+import { uploadDatasetWithProgress } from '../../api/workspace';
 import type { DatasetDetail } from '../../api/types';
 
 export type UploadStatus = 'queued' | 'uploading' | 'success' | 'error';
@@ -57,13 +57,13 @@ export function useMultiUpload(options: {
       if (!next) return;
       active.current += 1;
       update(next.id, { status: 'uploading', progress: 0, error: undefined });
-      uploadDataset(next.file, (fraction) => update(next.id, { progress: fraction }))
+      uploadDatasetWithProgress(next.file, (fraction) => update(next.id, { progress: fraction }))
         .then((dataset) => {
           update(next.id, { status: 'success', progress: 1, dataset });
           onUploadedRef.current([dataset]);
         })
         .catch((err: unknown) => {
-          const shape = toErrorShape(err);
+          const shape = toErrorShape(err, 'The request failed.');
           update(next.id, { status: 'error', error: { code: shape.code, message: shape.message } });
         })
         .finally(() => {

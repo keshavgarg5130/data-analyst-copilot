@@ -1,7 +1,7 @@
 import { BarChart3, Columns3, Database, MessageSquareText, Rows3, Upload } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
-import { listSessions } from '../api/sessions';
+import { sessionsApi } from '../api/sessions';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
 import { PageHeader } from '../components/ui/PageHeader';
@@ -26,8 +26,8 @@ function QuickLink({ to, icon, title, description }: { to: string; icon: JSX.Ele
 }
 
 export function OverviewPage() {
-  const { datasets, selectedIds, sessionId, pinnedCharts, refreshDatasets } = useWorkspace();
-  const sessions = useAsync((signal) => listSessions(signal), sessionId ?? 'none');
+  const { datasets, selectedIds, pinnedCharts, refreshDatasets } = useWorkspace();
+  const sessions = useAsync((signal) => sessionsApi.list(signal), 'sessions');
 
   const items = datasets.status === 'success' ? datasets.data : [];
   const totalRows = items.reduce((sum, d) => sum + d.row_count, 0);
@@ -50,7 +50,7 @@ export function OverviewPage() {
             <StatCard label="Datasets" value={formatNumber(items.length)} icon={<Database className="h-4 w-4" />} hint={`${selectedIds.length} selected for analysis`} />
             <StatCard label="Total rows" value={formatCompact(totalRows)} icon={<Rows3 className="h-4 w-4" />} hint={`${formatNumber(totalRows)} across all datasets`} />
             <StatCard label="Total columns" value={formatNumber(totalCols)} icon={<Columns3 className="h-4 w-4" />} />
-            <StatCard label="Pinned charts" value={formatNumber(pinnedCharts.length)} icon={<BarChart3 className="h-4 w-4" />} hint="In this workspace session" />
+            <StatCard label="Pinned charts" value={formatNumber(pinnedCharts.length)} icon={<BarChart3 className="h-4 w-4" />} hint="Saved in this browser" />
           </>
         )}
       </div>
@@ -78,9 +78,9 @@ export function OverviewPage() {
                 {recent.map((d) => (
                   <li key={d.id} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
                     <div className="min-w-0">
-                      <p className="truncate font-medium text-slate-200">{d.name}</p>
+                      <p className="truncate font-medium text-slate-200">{d.filename}</p>
                       <p className="text-xs text-slate-500">
-                        {formatNumber(d.row_count)} rows · {d.column_count} columns · {formatBytes(d.file_size_bytes)}
+                        {formatNumber(d.row_count)} rows · {d.column_count} columns · {formatBytes(d.file_size)}
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
@@ -93,7 +93,7 @@ export function OverviewPage() {
             )}
           </Panel>
 
-          <Panel title="Recent sessions" subtitle="Analysis workspaces and their dataset context">
+          <Panel title="Recent Copilot sessions" subtitle="Saved conversations and their dataset context">
             {sessions.state.status === 'loading' ? (
               <LoadingBlock label="Loading sessions" />
             ) : sessions.state.status === 'error' ? (
@@ -110,7 +110,7 @@ export function OverviewPage() {
                         {s.dataset_ids.length} dataset{s.dataset_ids.length === 1 ? '' : 's'} · {formatDateTime(s.updated_at)}
                       </p>
                     </div>
-                    {s.id === sessionId ? <StatusBadge tone="success">Current</StatusBadge> : null}
+                    <StatusBadge tone="accent">{s.message_count} msg</StatusBadge>
                   </li>
                 ))}
               </ul>

@@ -1,81 +1,99 @@
-from datetime import datetime
-from typing import Any, Literal, Optional
+from datetime import datetime, timezone
+from typing import Any, Optional, Union
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
+
+JsonScalar = Optional[Union[str, int, float, bool]]
 
 
-class ColumnProfileOut(BaseModel):
-    """Per-column profile statistics computed at upload time."""
+class DatasetColumn(BaseModel):
+    """Column name and inferred type metadata."""
 
     name: str
     dtype: str
-    kind: Literal["numeric", "temporal", "boolean", "text"]
-    null_count: int
-    distinct_count: int
-    min: Optional[Any] = None
-    max: Optional[Any] = None
+    semantic_type: str
+
+
+class NumericStats(BaseModel):
+    """Numeric summary statistics for a profiled column."""
+
+    min: Optional[float] = None
+    max: Optional[float] = None
     mean: Optional[float] = None
+    median: Optional[float] = None
+    std: Optional[float] = None
 
 
-class DatasetSummary(BaseModel):
-    """Dataset list item."""
+class TopValue(BaseModel):
+    """Most frequent categorical value and its occurrence count."""
+
+    value: JsonScalar = None
+    count: int
+
+
+class CategoricalStats(BaseModel):
+    """Categorical unique count and top values."""
+
+    unique_count: int
+    top_values: list[TopValue]
+
+
+class ColumnProfile(BaseModel):
+    """Profile statistics for one dataset column."""
+
+    name: str
+    dtype: str
+    semantic_type: str
+    missing_count: int
+    missing_percentage: float
+    unique_count: int
+    date_like: bool = False
+    numeric_stats: Optional[NumericStats] = None
+    categorical_stats: Optional[CategoricalStats] = None
+
+
+class DatasetProfile(BaseModel):
+    """Dataset-level profile and per-column summaries."""
+
+    row_count: int
+    column_count: int
+    duplicate_row_count: int
+    columns: list[ColumnProfile]
+
+
+class DatasetSummaryResponse(BaseModel):
+    """Dataset metadata returned in list responses."""
 
     model_config = ConfigDict(from_attributes=True)
 
     id: str
-    name: str
-    original_filename: str
-    file_format: str
-    file_size_bytes: int
+    filename: str
+    file_size: int
     row_count: int
     column_count: int
     created_at: datetime
     updated_at: datetime
 
+    @field_validator("created_at", "updated_at", mode="before")
+    @classmethod
+    def ensure_utc(cls, value: Any) -> Any:
+        """Treat naive SQLite timestamps as UTC so API output is consistent."""
+        if isinstance(value, datetime) and value.tzinfo is None:
+            return value.replace(tzinfo=timezone.utc)
+        return value
 
-class DatasetDetail(DatasetSummary):
-    """Dataset metadata, column profile, and a bounded sample preview."""
 
-    columns: list[ColumnProfileOut]
-    sample_rows: list[list[Any]] = []
+class DatasetDetailResponse(DatasetSummaryResponse):
+    """Dataset metadata together with inferred schema and profiling results."""
+
+    columns: list[DatasetColumn]
+    profile: DatasetProfile
 
 
 class DatasetListResponse(BaseModel):
-    items: list[DatasetSummary]
+    """Paginated dataset listing response."""
+
+    items: list[DatasetSummaryResponse]
     total: int
     limit: int
     offset: int
-
-
-class ColumnQuality(BaseModel):
-    name: str
-    dtype: str
-    kind: str
-    null_count: int
-    null_pct: float
-    distinct_count: int
-    outlier_count: Optional[int] = None
-    lower_bound: Optional[float] = None
-    upper_bound: Optional[float] = None
-
-
-class QualityFinding(BaseModel):
-    kind: str
-    severity: Literal["info", "warning", "critical"]
-    column: Optional[str] = None
-    count: int
-    message: str
-
-
-class DatasetQualityResponse(BaseModel):
-    """Measured data-quality report; every number is computed from the stored data."""
-
-    dataset_id: str
-    dataset_name: str
-    row_count: int
-    column_count: int
-    duplicate_row_count: int
-    missing_cell_count: int
-    missing_cell_pct: float
-    columns: list[ColumnQuality]
-    findings: list[QualityFinding]

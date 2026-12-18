@@ -1,55 +1,85 @@
+from collections.abc import AsyncIterator
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Query, Response, UploadFile, status
 
-from app.api.deps import get_chart_service, get_dataset_service
-from app.schemas.chart import ChartRequest, ChartResponse, ChartSuggestionsResponse
-from app.schemas.dataset import DatasetDetail, DatasetListResponse, DatasetQualityResponse
-from app.services.chart_service import ChartService
+from app.api.deps import get_dataset_service
+from app.schemas.dataset import DatasetDetailResponse, DatasetListResponse
 from app.services.dataset_service import DatasetService
 
 router = APIRouter(prefix="/datasets", tags=["datasets"])
 
-DatasetSvc = Annotated[DatasetService, Depends(get_dataset_service)]
-ChartSvc = Annotated[ChartService, Depends(get_chart_service)]
+_READ_CHUNK_SIZE = 1024 * 1024
 
 
-@router.post("", response_model=DatasetDetail, status_code=status.HTTP_201_CREATED)
-def upload_dataset(service: DatasetSvc, file: Annotated[UploadFile, File()]) -> DatasetDetail:
-    """Upload one CSV file. Clients upload multiple files with one request per file."""
-    return service.upload(file.filename, file.content_type, file.file)
+async def _iter_upload_chunks(upload: UploadFile) -> AsyncIterator[bytes]:
+    """Yield uploaded file bytes in bounded chunks."""
+    while True:
+        chunk = await upload.read(_READ_CHUNK_SIZE)
+        if not chunk:
+            break
+        yield chunk
 
 
-@router.get("", response_model=DatasetListResponse)
+@router.post(
+    "",
+    response_model=DatasetDetailResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Upload and profile a CSV dataset",
+)
+async def upload_dataset(
+    dataset_service: Annotated[DatasetService, Depends(get_dataset_service)],
+    file: Annotated[UploadFile, File()],
+) -> DatasetDetailResponse:
+    """Validate, store, profile, and register an uploaded CSV dataset."""
+    try:
+        return await dataset_service.upload_dataset(
+            filename=file.filename,
+            chunks=_iter_upload_chunks(file),
+        )
+    finally:
+        await file.close()
+
+
+@router.get(
+    "",
+    response_model=DatasetListResponse,
+    summary="List registered datasets",
+)
 def list_datasets(
-    service: DatasetSvc,
-    limit: Annotated[int, Query(ge=1, le=100)] = 20,
-    offset: Annotated[int, Query(ge=0)] = 0,
+    dataset_service: Annotated[DatasetService, Depends(get_dataset_service)],
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
 ) -> DatasetListResponse:
-    return service.list_page(limit=limit, offset=offset)
+    """Return a paginated list of registered datasets."""
+    return dataset_service.list_datasets(limit=limit, offset=offset)
 
 
-@router.get("/{dataset_id}", response_model=DatasetDetail)
-def get_dataset(dataset_id: str, service: DatasetSvc) -> DatasetDetail:
-    return service.get_detail(dataset_id)
+@router.get(
+    "/{dataset_id}",
+    response_model=DatasetDetailResponse,
+    summary="Retrieve dataset metadata and profile",
+)
+def get_dataset(
+    dataset_id: UUID,
+    dataset_service: Annotated[DatasetService, Depends(get_dataset_service)],
+) -> DatasetDetailResponse:
+    """Return metadata, inferred schema, and profile for one dataset."""
+    return dataset_service.get_dataset(dataset_id)
 
 
-@router.delete("/{dataset_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_dataset(dataset_id: str, service: DatasetSvc) -> Response:
-    service.delete(dataset_id)
+@router.delete(
+    "/{dataset_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
+    response_class=Response,
+    summary="Delete a dataset and its stored file",
+)
+def delete_dataset(
+    dataset_id: UUID,
+    dataset_service: Annotated[DatasetService, Depends(get_dataset_service)],
+) -> Response:
+    """Delete dataset metadata, stored upload file, and materialized DuckDB table."""
+    dataset_service.delete_dataset(dataset_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
-
-
-@router.get("/{dataset_id}/quality", response_model=DatasetQualityResponse)
-def get_dataset_quality(dataset_id: str, service: DatasetSvc) -> DatasetQualityResponse:
-    return service.quality(dataset_id)
-
-
-@router.get("/{dataset_id}/charts/suggestions", response_model=ChartSuggestionsResponse)
-def suggest_charts(dataset_id: str, service: ChartSvc) -> ChartSuggestionsResponse:
-    return service.suggest(dataset_id)
-
-
-@router.post("/{dataset_id}/charts", response_model=ChartResponse)
-def compute_chart(dataset_id: str, request: ChartRequest, service: ChartSvc) -> ChartResponse:
-    return service.compute(dataset_id, request)

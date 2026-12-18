@@ -1,7 +1,7 @@
 # frontend/AGENTS.md — Frontend Scoped Instructions
 
 > **Scope:** Applies to all files under `frontend/`. Extends—and never overrides—the root [AGENTS.md](../AGENTS.md).
-> **Current State:** Six-page routed workspace implemented (`react-router-dom`, `WorkspaceProvider` context, multi-file upload, multi-dataset selection, charts, data quality). The Copilot renders answers with SQL, result tables and pinnable charts, and loads history from the server. See [ADR-0006](../docs/decisions/0006-frontend-routing-and-workspace-state.md).
+> **Current State:** Phases 1–3 implemented (React + Vite + TypeScript + Tailwind CSS + Recharts + Vitest): health integration, CSV dataset upload/list/profile/delete workspace, session sidebar/context management, Copilot chat with tool activity, persisted artifacts, Recharts chart rendering, result tables, and session-scoped direct SQL runner, with loading/empty/error/retry states.
 
 ---
 
@@ -26,8 +26,7 @@ frontend/
 │   ├── components/         # Reusable UI primitives (ui/) and charts/
 │   ├── features/           # Domain modules (layout, datasets, copilot-chat, etc.)
 │   ├── hooks/              # Shared custom hooks
-│   ├── types/              # (planned) Shared domain TypeScript types
-│   └── utils/              # (planned) Pure formatting & validation helpers
+│   └── utils/              # Pure formatting, dataset relation-name, and error-shape helpers
 └── tests/                  # Shared test setup & integration specs
 ```
 

@@ -12,3 +12,5 @@ class SystemInfoResponse(BaseModel):
     ai_enabled: bool
     max_upload_mb: int
     max_query_rows: int
+    max_dataset_rows: int
+    max_dataset_columns: int

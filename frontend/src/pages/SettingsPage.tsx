@@ -8,7 +8,7 @@ import { PageHeader } from '../components/ui/PageHeader';
 import { Panel } from '../components/ui/Panel';
 import { LoadingBlock } from '../components/ui/Skeleton';
 import { StatusBadge } from '../components/ui/StatusBadge';
-import { useWorkspace } from '../features/workspace/WorkspaceContext';
+import { MAX_SELECTED_DATASETS, useWorkspace } from '../features/workspace/WorkspaceContext';
 import { useSystemInfo } from '../hooks/useSystemInfo';
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -32,14 +32,12 @@ export function SettingsPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Panel title="Workspace">
           <dl className="divide-y divide-slate-800">
-            <Row label="Session ID"><span className="font-mono text-xs">{ws.sessionId ?? '—'}</span></Row>
-            <Row label="Selected datasets">{ws.selectedIds.length}</Row>
+            <Row label="Selected datasets">{ws.selectedIds.length} / {MAX_SELECTED_DATASETS}</Row>
+            <Row label="Active dataset">{ws.activeId ? (ws.datasetById.get(ws.activeId)?.filename ?? '—') : '—'}</Row>
             <Row label="Pinned charts">{ws.pinnedCharts.length}</Row>
-            <Row label="Chat messages">{ws.messages.length}</Row>
           </dl>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Button onClick={() => void ws.clearConversation()} disabled={ws.messages.length === 0}>Clear conversation</Button>
-            <Button icon={<RotateCcw className="h-4 w-4" />} onClick={() => setConfirmReset(true)}>Start new workspace session</Button>
+            <Button icon={<RotateCcw className="h-4 w-4" />} onClick={() => setConfirmReset(true)}>Reset workspace</Button>
           </div>
         </Panel>
 
@@ -68,6 +66,8 @@ export function SettingsPage() {
               <Row label="Environment">{system.state.data.environment}</Row>
               <Row label="Max upload size">{system.state.data.max_upload_mb} MB per file</Row>
               <Row label="Max query rows">{system.state.data.max_query_rows}</Row>
+              <Row label="Max rows per dataset">{system.state.data.max_dataset_rows.toLocaleString()}</Row>
+              <Row label="Max columns per dataset">{system.state.data.max_dataset_columns}</Row>
             </dl>
           ) : (
             <p className="text-sm text-slate-500">{system.state.status === 'loading' ? 'Loading…' : 'Unavailable.'}</p>
@@ -83,7 +83,7 @@ export function SettingsPage() {
 
       {confirmReset ? (
         <Modal
-          title="Start a new workspace session?"
+          title="Reset workspace?"
           onClose={() => setConfirmReset(false)}
           footer={
             <>
@@ -92,16 +92,16 @@ export function SettingsPage() {
                 variant="primary"
                 onClick={() => {
                   setConfirmReset(false);
-                  void ws.resetWorkspace();
+                  ws.resetWorkspace();
                 }}
               >
-                Start new session
+                Reset workspace
               </Button>
             </>
           }
         >
           <p className="text-sm text-slate-300">
-            Your dataset selection, pinned charts and conversation will be cleared. Uploaded datasets are kept.
+            Your dataset selection and pinned charts will be cleared. Uploaded datasets and Copilot sessions are kept; manage sessions on the AI Copilot page.
           </p>
         </Modal>
       ) : null}

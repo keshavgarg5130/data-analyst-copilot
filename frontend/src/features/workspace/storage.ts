@@ -1,7 +1,7 @@
 /** Small typed wrappers around localStorage that never throw (private mode, quota, SSR). */
 
-export const SESSION_KEY = 'dac.sessionId';
-export const pinnedChartsKey = (sessionId: string) => `dac.pinnedCharts.${sessionId}`;
+export const SELECTION_KEY = 'dac.selection';
+export const PINNED_CHARTS_KEY = 'dac.pinnedCharts';
 
 export function readJson<T>(key: string, isValid: (value: unknown) => value is T, fallback: T): T {
   try {

@@ -1,45 +1,49 @@
 # Backend Architecture
 
-> **Status:** Implemented: health, datasets, quality, charts, sessions, Copilot (Gemini provider, tool registry, bounded orchestrator, read-only SQL sandbox) and system routes. See [AI Agent Design](../ai/agent-design.md).
+> **Status:** Phases 1–3 implemented and verified offline (`main.py`, `core/`, `api/routes/{health,datasets,analytics,sessions}.py`, `db/models/{base,dataset,analysis_session,chat_message}.py`, schemas, services `health/dataset/session/copilot`, repositories, `analytics/{csv_ingestion,profiler,duckdb_store,duckdb_runner,analytics_service}.py`, `ai/providers/{base,gemini,fake,factory}.py`, `ai/agent/orchestrator.py`, `ai/tools/registry.py`). Live Gemini calls and Docker runtime remain unverified. Follows [backend/AGENTS.md](../../backend/AGENTS.md), [ADR-0007](../decisions/0007-phase-3-copilot-session-sql-guardrails.md).
 
 ---
 
-## 1. Package Layout (Actual Phase 1 + Planned Extensions)
+## 1. Package Layout (Actual Phases 1–3)
 
 ```text
 backend/
 ├── AGENTS.md
-├── pyproject.toml               # Python >=3.9 compatible; FastAPI, Pydantic, SQLAlchemy, DuckDB, Pandas
+├── pyproject.toml               # Python >=3.9; FastAPI, Pydantic, SQLAlchemy, DuckDB, Pandas, google-genai, sqlglot
 ├── Dockerfile                   # Python 3.11-slim container
 ├── app/
 │   ├── main.py                  # create_app(), lifespan (init_db), CORS, X-Request-ID, error handlers
 │   ├── core/
-│   │   ├── config.py            # Pydantic BaseSettings reading .env / env vars
-│   │   ├── logging.py           # Structured JSON logging with request_id & secret redaction
+│   │   ├── config.py            # Pydantic BaseSettings reading .env / env vars (agent/LLM limits included)
+│   │   ├── logging.py           # Structured JSON logging with request_id & secret redaction (numeric token metrics allowed)
 │   │   └── exceptions.py        # AppError hierarchy -> HTTP status & ErrorEnvelope mapping
 │   ├── api/
 │   │   ├── deps.py              # FastAPI Depends() providers (settings, DB session, services)
 │   │   ├── router.py            # Aggregates v1 routers under /api/v1
 │   │   └── routes/
-│   │       ├── health.py        # GET /api/v1/health, /health, /ready (implemented)
-│   │       ├── datasets.py      # (planned Phase 2)
-│   │       ├── sessions.py      # (planned Phase 3)
-│   │       └── queries.py       # (planned Phase 3)
+│   │       ├── health.py        # GET /api/v1/health, /health, /ready
+│   │       ├── datasets.py      # CSV dataset upload/list/detail/delete
+│   │       ├── analytics.py     # GET /datasets/{id}/(schema|profile), POST /datasets/{id}/analyze
+│   │       └── sessions.py      # Session CRUD, /messages, /sql
 │   ├── db/
 │   │   ├── database.py          # SQLAlchemy 2.0 engine, SQLite PRAGMAs, init_db, check_db_connection
 │   │   └── models/
-│   │       └── base.py          # DeclarativeBase & UTC TimestampMixin (feature models planned)
-│   ├── schemas/                 # Pydantic v2 DTOs (common.py, health.py implemented)
-│   ├── services/                # Use-case orchestration (health_service.py implemented)
-│   ├── repositories/            # (planned Phase 2+) SQLAlchemy persistence per aggregate
-│   ├── analytics/               # (planned Phase 2+) DuckDB + Pandas analytical engine
+│   │       ├── base.py          # DeclarativeBase & UTC TimestampMixin
+│   │       ├── dataset.py       # Dataset metadata/profile model
+│   │       ├── analysis_session.py # AnalysisSession with dataset_ids JSON context
+│   │       └── chat_message.py  # ChatMessage with tool/chart/table artifacts
+│   ├── schemas/                 # Pydantic v2 DTOs (common, health, dataset, analytics, session)
+│   ├── services/                # health_service, dataset_service, session_service, copilot_service
+│   ├── repositories/            # dataset_repository, session_repository, message_repository
+│   ├── analytics/               # csv_ingestion, profiler, duckdb_store, duckdb_runner, analytics_service
 │   └── ai/                      # LLM orchestration & provider abstraction
 │       ├── providers/
-│       │   ├── base.py          # LLMProvider Protocol & normalized DTOs (implemented)
-│       │   ├── factory.py       # Provider factory (implemented; raises until Phase 3 Gemini adapter)
-│       │   └── gemini.py        # (planned Phase 3)
-│       ├── agent/               # (planned Phase 3) Bounded orchestrator
-│       └── tools/               # (planned Phase 3) Controlled ToolRegistry
+│       │   ├── base.py          # LLMProvider Protocol & normalized DTOs
+│       │   ├── factory.py       # create_llm_provider (explicit 501 when key missing/unsupported)
+│       │   ├── gemini.py        # GeminiProvider (google-genai, timeout/retries/error mapping)
+│       │   └── fake.py          # FakeLLMProvider for deterministic offline tests
+│       ├── agent/               # CopilotOrchestrator bounded loop + prompt builder
+│       └── tools/               # ToolRegistry allowlist (8 tools) + output compaction
 └── tests/
     ├── conftest.py
     ├── unit/
@@ -56,7 +60,7 @@ backend/
 | **Schemas (`schemas/`)** | `pydantic` only | ORM imports, DB sessions, I/O side effects |
 | **Services (`services/`)** | `repositories/`, `analytics/`, `ai/`, `core/exceptions.py` | FastAPI `Request`/`Response`/`HTTPException` |
 | **Repositories (`repositories/`)** | `models/`, `sqlalchemy.orm.Session` | Calling `session.commit()` arbitrarily across services; HTTP concerns |
-| **Analytics (`analytics/`)** | `duckdb`, `pandas`, `sqlglot` (or AST parser), `core/` | SQLite metadata mutations, Gemini API calls |
+| **Analytics (`analytics/`)** | `duckdb`, `pandas`, `sqlglot`, `core/` | SQLite metadata mutations, Gemini API calls |
 | **AI (`ai/`)** | `providers/`, `analytics/` (via `ToolRegistry`), `schemas/` | Direct filesystem writes or unvalidated SQL execution |
 
 ---

@@ -41,7 +41,7 @@ export function DatasetSelector() {
   const label =
     selectedIds.length === 0
       ? 'Select datasets'
-      : `${active?.name ?? 'Datasets'}${selectedIds.length > 1 ? ` +${selectedIds.length - 1}` : ''}`;
+      : `${active?.filename ?? 'Datasets'}${selectedIds.length > 1 ? ` +${selectedIds.length - 1}` : ''}`;
 
   return (
     <div ref={rootRef} className="relative">
@@ -99,7 +99,7 @@ export function DatasetSelector() {
                         className="h-4 w-4 accent-indigo-500"
                       />
                       <span className="min-w-0">
-                        <span className="block truncate text-slate-200">{d.name}</span>
+                        <span className="block truncate text-slate-200">{d.filename}</span>
                         <span className="block text-xs text-slate-500">
                           {formatNumber(d.row_count)} rows · {d.column_count} cols
                         </span>
@@ -109,7 +109,7 @@ export function DatasetSelector() {
                       type="button"
                       onClick={() => setActive(d.id)}
                       aria-pressed={isActive}
-                      aria-label={isActive ? `${d.name} is the active dataset` : `Set ${d.name} as active dataset`}
+                      aria-label={isActive ? `${d.filename} is the active dataset` : `Set ${d.filename} as active dataset`}
                       title={isActive ? 'Active dataset' : 'Set as active'}
                       className={`rounded p-1 ${isActive ? 'text-amber-300' : 'text-slate-600 hover:text-slate-300'}`}
                     >

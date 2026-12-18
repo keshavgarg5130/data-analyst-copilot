@@ -1,8 +1,10 @@
 import { BarChart3, Database, PinOff } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
-import { computeChart, getChartSuggestions } from '../api/datasets';
+import { datasetsApi } from '../api/datasets';
 import type { DatasetSummary } from '../api/types';
+import { generateChart } from '../api/workspace';
+import type { ComputedChart } from '../api/workspaceTypes';
 import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
@@ -10,6 +12,7 @@ import { PageHeader } from '../components/ui/PageHeader';
 import { Skeleton } from '../components/ui/Skeleton';
 import { ChartBuilder } from '../features/charts/ChartBuilder';
 import { ChartCard } from '../features/charts/ChartCard';
+import { planCharts } from '../features/charts/suggestions';
 import { DatasetSelector } from '../features/datasets/DatasetSelector';
 import { useWorkspace, type PinnedChart } from '../features/workspace/WorkspaceContext';
 import { useAsync } from '../hooks/useAsync';
@@ -29,7 +32,7 @@ function ChartSkeleton() {
 function PinnedChartView({ pinned, dataset }: { pinned: PinnedChart; dataset: DatasetSummary | undefined }) {
   const { unpinChart } = useWorkspace();
   const key = dataset ? `${pinned.id}:${dataset.updated_at}` : null;
-  const { state, reload } = useAsync((signal) => computeChart(pinned.datasetId, pinned.spec, signal), key);
+  const { state, reload } = useAsync((signal) => generateChart(pinned.datasetId, pinned.spec, signal), key);
 
   if (!dataset) {
     return (
@@ -45,17 +48,38 @@ function PinnedChartView({ pinned, dataset }: { pinned: PinnedChart; dataset: Da
   if (state.status === 'error') {
     return <ErrorBanner title="Chart failed to load" code={state.error.code} message={state.error.message} onRetry={reload} />;
   }
-  return <ChartCard chart={state.data} onUnpin={() => unpinChart(pinned.id)} />;
+  return <ChartCard chart={state.data} datasetName={dataset.filename} onUnpin={() => unpinChart(pinned.id)} />;
+}
+
+/** Plan charts from the stored profile, then compute each one on the backend. */
+async function computeSuggestions(dataset: DatasetSummary, signal: AbortSignal): Promise<ComputedChart[]> {
+  const detail = await datasetsApi.get(dataset.id, signal);
+  const plan = planCharts(detail);
+  const results = await Promise.allSettled(plan.map((p) => generateChart(dataset.id, p.spec, signal)));
+  if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+  const charts: ComputedChart[] = [];
+  results.forEach((r, i) => {
+    const planned = plan[i];
+    // A suggestion that fails or matches no data is skipped rather than shown empty.
+    if (r.status === 'fulfilled' && planned && r.value.data.length > 0) {
+      charts.push({ datasetId: dataset.id, datasetName: dataset.filename, spec: planned.spec, data: r.value, rationale: planned.rationale });
+    }
+  });
+  if (charts.length === 0 && plan.length > 0) {
+    const firstError = results.find((r): r is PromiseRejectedResult => r.status === 'rejected');
+    if (firstError) throw firstError.reason;
+  }
+  return charts;
 }
 
 function SuggestedCharts({ dataset }: { dataset: DatasetSummary }) {
   const { pinChart } = useWorkspace();
-  const { state, reload } = useAsync((signal) => getChartSuggestions(dataset.id, signal), `${dataset.id}:${dataset.updated_at}`);
+  const { state, reload } = useAsync((signal) => computeSuggestions(dataset, signal), `${dataset.id}:${dataset.updated_at}`);
 
   return (
-    <section aria-label={`Suggested charts for ${dataset.name}`} className="space-y-3">
+    <section aria-label={`Suggested charts for ${dataset.filename}`} className="space-y-3">
       <h3 className="text-sm font-medium text-slate-300">
-        {dataset.name}
+        {dataset.filename}
         <span className="ml-2 text-xs font-normal text-slate-500">computed from {dataset.row_count.toLocaleString()} rows</span>
       </h3>
       {state.status === 'loading' ? (
@@ -64,15 +88,15 @@ function SuggestedCharts({ dataset }: { dataset: DatasetSummary }) {
           <ChartSkeleton />
         </div>
       ) : state.status === 'error' ? (
-        <ErrorBanner title={`Could not compute charts for ${dataset.name}`} code={state.error.code} message={state.error.message} onRetry={reload} />
-      ) : state.data.charts.length === 0 ? (
+        <ErrorBanner title={`Could not compute charts for ${dataset.filename}`} code={state.error.code} message={state.error.message} onRetry={reload} />
+      ) : state.data.length === 0 ? (
         <p className="rounded-lg border border-dashed border-slate-800 px-4 py-6 text-center text-sm text-slate-500">
           No suitable columns for automatic charts in this dataset. Use the chart builder above to choose columns.
         </p>
       ) : (
         <div className={GRID}>
-          {state.data.charts.map((chart, i) => (
-            <ChartCard key={`${chart.title}-${i}`} chart={chart} onPin={() => pinChart(dataset.id, chart.spec)} />
+          {state.data.map((c, i) => (
+            <ChartCard key={`${c.spec.title}-${i}`} chart={c.data} datasetName={c.datasetName} rationale={c.rationale} onPin={() => pinChart(dataset.id, c.spec)} />
           ))}
         </div>
       )}
@@ -100,7 +124,7 @@ export function ChartsPage() {
           {selectedDatasets.length === 1 ? '' : 's'}
         </span>
         <span>
-          Active: <span className="font-medium text-slate-200">{active?.name ?? 'none'}</span>
+          Active: <span className="font-medium text-slate-200">{active?.filename ?? 'none'}</span>
         </span>
         <span>
           Pinned charts: <span className="font-medium text-slate-200">{pinnedCharts.length}</span>

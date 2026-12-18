@@ -1,6 +1,6 @@
 # 0003: Gemini Provider Abstraction
 
-- **Status:** Accepted (Implemented 2026-12-18)
+- **Status:** Accepted (Implemented in Phase 3; offline-verified, live Gemini unverified)
 - **Date:** 2026-12-17
 - **Deciders:** Project Owner, Architecture Team
 
@@ -25,7 +25,7 @@ Wrap all Google Gemini API interactions behind a backend `LLMProvider` protocol 
 - Enables clean multi-provider or local-LLM fallback in future milestones without rewriting orchestration logic.
 
 ### Negative / Trade-offs
-- Requires maintaining internal normalized schemas (`ProviderResponse`, `ToolCall`, `TokenUsage`) alongside Gemini SDK updates.
+- Requires maintaining internal normalized schemas (`LLMResponse`, `LLMToolCall`, `LLMUsage`) alongside Gemini SDK updates.
 
 ## Future Reconsideration Conditions
 

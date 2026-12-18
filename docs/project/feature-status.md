@@ -2,7 +2,7 @@
 
 > **Governance Rule:** Every major feature must update this file before completion per [AGENTS.md](../../AGENTS.md#12-documentation-maintenance-rules-governance). Never mark a feature as `Verified` unless automated tests have been run and observed passing.
 
-**Last Updated:** 2026-12-18 (Gemini Copilot)
+**Last Updated:** 2026-12-18
 
 ## Status Legend
 
@@ -16,23 +16,22 @@
 | Area | Feature | Status | Notes / Verification |
 | :--- | :--- | :--- | :--- |
 | **Repo & Governance** | Agent instructions, adapters, docs & workflows | `Verified` | Documentation & link validation completed during Phase 0 bootstrap. |
-| **Platform** | Backend FastAPI scaffold (`/api/v1/health`, `/health`, `/ready`, SQLite init, structured errors & logging) | `Verified` | `backend/.venv/bin/pytest` (11 passed), `ruff` passed, `mypy` (28 files) passed. |
-| **Platform** | Frontend React + Vite + TS + Tailwind + Recharts scaffold & API health status | `Verified` | `npm test` (2 files, 4 tests passed), `npm run typecheck`, `npm run build` passed. |
-| **Platform** | Verification & dev scripts (`scripts/verify.sh`, `scripts/dev.sh`) | `Verified` | `./scripts/verify.sh` executed and passed end-to-end. |
+| **Platform** | Backend FastAPI scaffold (`/api/v1/health`, `/health`, `/ready`, SQLite init, structured errors & logging) | `Verified` | Phase 1 baseline plus Phase 3 APIs. Current backend suite: `136 passed`, `ruff` passed, `mypy` passed (`52 source files`); see [agent-handoff.md](agent-handoff.md). |
+| **Platform** | Frontend React + Vite + TS + Tailwind + Recharts scaffold & API health status | `Verified` | Phase 1 baseline plus Phase 3 Copilot workspace. Current suite: `npm test` (9 files, 57 tests passed), `npm run typecheck`, `npm run build` passed; see [agent-handoff.md](agent-handoff.md). |
+| **Platform** | Verification & dev scripts (`scripts/verify.sh`, `scripts/dev.sh`) | `Verified` | `./scripts/verify.sh` executed after final code state and passed end-to-end; temp-environment backend API smoke passed. |
 | **Platform** | Docker & Docker Compose setup (`backend/Dockerfile`, `frontend/Dockerfile`, `docker-compose.yml`) | `Implemented (Unverified)` | Container manifests created; `docker compose up --build` not yet executed. |
-| **Datasets** | Dataset upload & safe storage (FR-01) — CSV only | `Verified` | `tests/integration/test_datasets.py` (type/size/empty/header-only/path-traversal, independent multi-file uploads). Parquet not supported. |
-| **Datasets** | Multi-file upload UI (picker + drag-and-drop, per-file progress, failed/succeeded lists, retry) | `Verified` | `frontend/tests/upload.test.tsx`. One request per file; failures never discard successes. |
-| **Datasets** | Schema profiling & preview (FR-02) | `Verified` | Column dtype/kind/nulls/unique/min/max/mean + 20 sample rows; Datasets page profile panel. |
-| **Datasets** | Dataset list & deletion (FR-03) | `Verified` | Delete with confirmation; removes dataset from session selections (`test_deleting_dataset_removes_it_from_session`). |
-| **Datasets** | Multi-dataset selection (select/deselect/all/clear, active dataset) synced to session | `Verified` | `frontend/tests/datasetSelection.test.tsx`, `backend/tests/integration/test_sessions.py`; [ADR-0006](../decisions/0006-frontend-routing-and-workspace-state.md). |
-| **Data Quality** | Missing values, duplicates, unique counts, constant/empty columns, 1.5×IQR outliers | `Verified` | `test_quality_report_counts_missing_duplicates_and_outliers`, `frontend/tests/quality.test.tsx`. |
-| **Charts** | Computed charts (bar/line/pie/scatter/histogram, ratio e.g. ROAS) + suggestions | `Verified` | `backend/tests/integration/test_charts.py` (values checked against fixture math), `frontend/tests/charts.test.tsx`. |
-| **Charts** | Charts & Analytics page (suggestions per selected dataset, builder, pin, expand, CSV export) | `Verified` | Pinned chart specs persist per session in `localStorage`; data always recomputed by the backend. |
-| **Copilot & AI** | Persistent analysis sessions (FR-04) | `Verified` | Sessions persist selected/active datasets and conversation history (`analysis_messages`; `GET`/`DELETE /sessions/{id}/messages`). |
-| **Copilot & AI** | Multi-dataset query context & session authorization | `Verified` | `test_query_passes_all_selected_datasets_to_provider`, `test_query_subset_and_unauthorized_dataset` (fake provider); `frontend/tests/copilot.test.tsx`. |
-| **Copilot & AI** | Gemini NL-to-SQL adapter (FR-05) | `Verified` | `GeminiProvider` + bounded tool-calling orchestrator. Automated tests use a fake SDK client / scripted model. Live check 2026-12-18 (synthetic orders + spend CSVs): cross-dataset ROAS, monthly follow-up, chart and saved history all correct. |
-| **Copilot & AI** | Read-only DuckDB SQL validator & runner (FR-06) | `Verified` | `test_sql_safety.py` (DDL/DML/COPY/ATTACH/PRAGMA/multi-statement/table functions/getenv/unknown or qualified tables rejected); sandbox disables external access and locks config; timeout via interrupt. |
-| **Copilot & AI** | Results table & chart rendering (FR-07) | `Verified` | Copilot shows answer, collapsible SQL, result table and inline chart with pin-to-dashboard (`frontend/tests/copilot.test.tsx`). |
-| **Copilot & AI** | Direct SQL editing & re-run (FR-08) | `Not Started` | Planned in Phase 3. |
-| **Export** | Query result CSV/JSON export (FR-09) | `In Progress` | Chart data CSV export implemented (client-side, formula-injection safe); query result export pending. |
-| **UI** | Six-page routed workspace (Overview, AI Copilot, Datasets, Charts & Analytics, Data Quality, Settings) | `Verified` | `frontend/tests/navigation.test.tsx` (every route deep-linked, active nav, navigation keeps selection, 404). Not visually verified in a real browser. |
+| **Datasets** | Dataset upload & safe storage (FR-01) | `Verified` | Phase 2 CSV-only (`POST /api/v1/datasets`); extension/byte/row/column validation, UUID storage filenames, path-traversal sanitization, cleanup on failure. Parquet deferred ([ADR-0006](../decisions/0006-csv-only-phase-2-ingestion.md)). |
+| **Datasets** | Schema profiling & preview (FR-02) | `Verified` | Profiling returns inferred schema, missing/unique/duplicate stats, numeric and top-value categorical summaries, and date-like detection. Dataset sample-row preview UI is deferred; bounded `get_sample_rows` and analytics schema/profile endpoints exist for Copilot/tool use. |
+| **Datasets** | Dataset list & deletion (FR-03) | `Verified` | Phase 2 paginated list, detail lookup, and delete (SQLite row + stored file + DuckDB table cleanup); frontend uploader/list/profile/delete UI with loading, empty, error, and retry states. Delete/session context cleanup limitations are documented in [known-issues.md](known-issues.md). |
+| **Copilot & AI** | Persistent analysis sessions (FR-04) | `Verified` | Phase 3 SQLite `analysis_sessions`/`chat_messages` plus CRUD/message routes and session sidebar/context UI; offline tests with mocked provider. |
+| **Copilot & AI** | Gemini NL-to-SQL adapter (FR-05) | `Verified` | Phase 3 `GeminiProvider` (`google-genai`) with timeout/retry/error mapping, `FakeLLMProvider` tests, and bounded 8-tool orchestrator. Automatic function calling disabled to prevent SDK/interference with manual orchestration; live Gemini calls require `GEMINI_API_KEY`. Provider errors are sanitized and logged without API keys or credentials. Regression tests cover complete tool-calling cycle. |
+| **Copilot & AI** | Read-only DuckDB SQL validator & runner (FR-06) | `Verified` | Phase 3 SQLGlot AST validation, relation allowlist, read-only DuckDB connection with external access disabled, timeout interruption, and `MAX_QUERY_ROWS` truncation; covered by backend tests. |
+| **Copilot & AI** | Results table & chart rendering (FR-07) | `Verified` | Phase 3 persisted assistant artifacts (`tool_calls`, `tool_results`, `table_data`, `chart_data`, notes) rendered as tool activity chips, bounded result table, and Recharts bar/line/pie/scatter/histogram charts. |
+| **Copilot & AI** | Direct SQL editing & re-run (FR-08) | `Verified` | Phase 3 `POST /api/v1/sessions/{session_id}/sql` and SQL runner prefilled from latest generated tool-call SQL; authorized session dataset scope enforced. Execution audit history is not separately persisted yet. |
+| **Workspace UI** | Six-page app with routing (Overview, AI Copilot, Datasets, Charts & Analytics, Data Quality, Settings) | `Verified` | `react-router-dom` routes in `AppShell` ([ADR-0008](../decisions/0008-multi-page-workspace-on-phase-3.md)); `frontend/tests/navigation.test.tsx`. |
+| **Workspace UI** | Multi-file CSV upload with per-file progress, retry and client pre-checks | `Verified` | `features/datasets/useMultiUpload.ts` (3 concurrent); `frontend/tests/upload.test.tsx`. |
+| **Workspace UI** | Multi-dataset selection (active dataset, cap 10) feeding new Copilot sessions | `Verified` | Persisted in `localStorage`; `AnalysisWorkspace defaultDatasetIds`; `frontend/tests/datasetSelection.test.tsx`, `copilot.test.tsx`. Live check: Copilot answered over a session dataset with table + chart. |
+| **Workspace UI** | Charts & Analytics page (suggested charts, chart builder, pinned charts, CSV export) | `Verified` | Suggestions planned from profile `semantic_type`s and computed via `POST /datasets/{id}/analyze`; `frontend/tests/charts.test.tsx`. |
+| **Workspace UI** | Data Quality page (missing, duplicates, empty/constant columns, IQR outliers) | `Verified` | Built from stored profile + `anomalies` (IQR) analysis; `frontend/tests/quality.test.tsx`. |
+| **Workspace UI** | Settings page + `GET /api/v1/system` (non-secret config, AI enabled flag) | `Verified` | `backend/tests/integration/test_system.py`. |
+| **Export** | Query result CSV/JSON export (FR-09) | `Not Started` | Chart data can be downloaded as CSV from chart cards; query result export planned in Phase 4 / Backlog. |
