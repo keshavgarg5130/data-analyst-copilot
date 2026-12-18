@@ -1,6 +1,6 @@
 # API Contracts
 
-> **Status:** Planned Contract Specification (Pre-Implementation). No endpoints exist in code yet. Follows [AGENTS.md](../../AGENTS.md#9-api-design-principles) and [docs/api/README.md](README.md).
+> **Status:** Health, Datasets (§3), Charts & Quality (§3), Sessions (§4), Copilot queries (§5, AI provider pending) and System (§6) are **implemented**. `POST /sessions/{id}/sql` and full NL-to-SQL query results remain **planned**. Follows [AGENTS.md](../../AGENTS.md#9-api-design-principles) and [docs/api/README.md](README.md).
 
 ---
 
@@ -56,204 +56,178 @@ Readiness probe verifying SQLite connectivity and `UPLOAD_DIR` / `DUCKDB_DIR` st
 
 ---
 
-## 3. Dataset Endpoints (`/api/v1/datasets`)
+## 3. Dataset Endpoints (`/api/v1/datasets`) — Implemented
 
 ### `POST /api/v1/datasets`
-Upload and profile a CSV or Parquet file (`multipart/form-data`).
-- **Request:** `file` (required binary upload, `.csv` or `.parquet`, max `MAX_UPLOAD_MB`), `name` (optional string form field).
-- **Response `201 Created`:**
-  ```json
-  {
-    "id": "550e8400-e29b-41d4-a716-446655440000",
-    "name": "sales_2026",
-    "original_filename": "sales_2026.csv",
-    "file_format": "csv",
-    "file_size_bytes": 1048576,
-    "row_count": 12500,
-    "column_count": 6,
-    "columns": [
-      { "name": "order_id", "dtype": "BIGINT", "null_count": 0, "distinct_count": 12500 },
-      { "name": "region", "dtype": "VARCHAR", "null_count": 4, "distinct_count": 5 }
-    ],
-    "created_at": "2026-12-17T18:00:00Z",
-    "updated_at": "2026-12-17T18:00:00Z"
-  }
-  ```
-- **Errors:** `413 PAYLOAD_TOO_LARGE`, `415 UNSUPPORTED_MEDIA_TYPE`, `422 INVALID_DATASET_FILE`.
+Upload, validate, ingest (DuckDB → Parquet) and profile **one CSV file** (`multipart/form-data`, field `file`).
+Clients upload several files by sending one request per file, so each file succeeds or fails independently.
+- **Validation:** `.csv` extension; content type in `text/csv`, `application/csv`, `text/plain`, `application/vnd.ms-excel`, `application/octet-stream` (or empty); size ≤ `MAX_UPLOAD_MB`; at least one data row. Stored under server-generated UUID names (the client filename is never used as a path).
+- **Response `201 Created`:** `DatasetDetail` (see `GET /{dataset_id}`).
+- **Errors:** `413 PAYLOAD_TOO_LARGE`, `415 UNSUPPORTED_MEDIA_TYPE`, `422 INVALID_DATASET_FILE` (unparseable, empty, or header-only).
+- Parquet upload is **not** supported yet.
 
-### `GET /api/v1/datasets`
-List registered datasets with pagination.
-- **Query Params:** `?limit=20&offset=0`
-- **Response `200 OK`:**
-  ```json
-  {
-    "items": [
-      {
-        "id": "550e8400-e29b-41d4-a716-446655440000",
-        "name": "sales_2026",
-        "file_format": "csv",
-        "file_size_bytes": 1048576,
-        "row_count": 12500,
-        "column_count": 6,
-        "created_at": "2026-12-17T18:00:00Z"
-      }
-    ],
-    "total": 1,
-    "limit": 20,
-    "offset": 0
-  }
-  ```
+### `GET /api/v1/datasets?limit=20&offset=0`
+`limit` 1–100. Newest first.
+```json
+{
+  "items": [
+    {
+      "id": "550e8400-e29b-41d4-a716-446655440000",
+      "name": "sales_2026",
+      "original_filename": "sales_2026.csv",
+      "file_format": "csv",
+      "file_size_bytes": 1048576,
+      "row_count": 12500,
+      "column_count": 6,
+      "created_at": "2026-12-17T18:00:00Z",
+      "updated_at": "2026-12-17T18:00:00Z"
+    }
+  ],
+  "total": 1, "limit": 20, "offset": 0
+}
+```
 
 ### `GET /api/v1/datasets/{dataset_id}`
-Retrieve dataset metadata, column profile statistics, and a bounded sample preview (`<= 20` rows).
-- **Response `200 OK`:**
-  ```json
-  {
-    "id": "550e8400-e29b-41d4-a716-446655440000",
-    "name": "sales_2026",
-    "original_filename": "sales_2026.csv",
-    "file_format": "csv",
-    "file_size_bytes": 1048576,
-    "row_count": 12500,
-    "column_count": 2,
-    "columns": [
-      {
-        "name": "amount",
-        "dtype": "DOUBLE",
-        "null_count": 0,
-        "distinct_count": 940,
-        "min": 5.0,
-        "max": 4999.0,
-        "mean": 182.4
-      }
-    ],
-    "sample_rows": [[1001, 149.5]],
-    "created_at": "2026-12-17T18:00:00Z",
-    "updated_at": "2026-12-17T18:00:00Z"
-  }
-  ```
+Summary fields plus the column profile (computed at upload) and up to 20 sample rows.
+```json
+{
+  "...summary fields": "...",
+  "columns": [
+    { "name": "amount", "dtype": "DOUBLE", "kind": "numeric", "null_count": 0,
+      "distinct_count": 940, "min": 5.0, "max": 4999.0, "mean": 182.4 },
+    { "name": "region", "dtype": "VARCHAR", "kind": "text", "null_count": 4,
+      "distinct_count": 5, "min": null, "max": null, "mean": null }
+  ],
+  "sample_rows": [[1001, 149.5]]
+}
+```
+`kind` is one of `numeric | temporal | boolean | text`. `min`/`max` are set for numeric and temporal columns only.
 - **Errors:** `404 DATASET_NOT_FOUND`.
 
 ### `DELETE /api/v1/datasets/{dataset_id}`
-Delete dataset metadata, DuckDB relation, and stored upload file.
-- **Response:** `204 No Content`
-- **Errors:** `404 DATASET_NOT_FOUND`.
+Deletes metadata and stored files; the dataset is removed from every session selection (and cleared as a session's active dataset). `204 No Content`; `404 DATASET_NOT_FOUND`.
+
+### `GET /api/v1/datasets/{dataset_id}/quality`
+Measured data-quality report (every value is computed from the stored data).
+```json
+{
+  "dataset_id": "...", "dataset_name": "sales",
+  "row_count": 6, "column_count": 3,
+  "duplicate_row_count": 1,
+  "missing_cell_count": 3, "missing_cell_pct": 16.67,
+  "columns": [
+    { "name": "v", "dtype": "BIGINT", "kind": "numeric", "null_count": 0, "null_pct": 0.0,
+      "distinct_count": 5, "outlier_count": 1, "lower_bound": 7.0, "upper_bound": 16.0 },
+    { "name": "note", "dtype": "VARCHAR", "kind": "text", "null_count": 3, "null_pct": 50.0,
+      "distinct_count": 2, "outlier_count": null, "lower_bound": null, "upper_bound": null }
+  ],
+  "findings": [
+    { "kind": "iqr_outliers", "severity": "warning", "column": "v", "count": 1,
+      "message": "1 value(s) in 'v' fall outside the 1.5×IQR range [7, 16]." }
+  ]
+}
+```
+Finding kinds: `duplicate_rows`, `empty_column` (critical), `high_missing` (≥ 20 % null), `constant_column`, `iqr_outliers` (Tukey 1.5×IQR fences, numeric columns only). Outlier fields are `null` for non-numeric columns.
+
+### `POST /api/v1/datasets/{dataset_id}/charts`
+Compute chart data for a declarative spec. Column names are validated against the dataset profile and quoted; no client SQL is accepted.
+- **Request (`extra` keys forbidden):**
+  ```json
+  {
+    "chart_type": "bar | line | pie | scatter | histogram",
+    "x_field": "category",
+    "y_field": "revenue",
+    "denominator_field": null,
+    "aggregation": "sum | avg | count | min | max | ratio",
+    "time_grain": "day | week | month | quarter | year | null",
+    "bins": 20,
+    "limit": 20,
+    "title": null
+  }
+  ```
+  Rules: `scatter` needs numeric `x_field` and `y_field`; `histogram` needs numeric `x_field`; `time_grain` needs a temporal `x_field`; `ratio` = `SUM(y_field) / SUM(denominator_field)` (e.g. ROAS); non-`count` aggregations need a numeric `y_field`.
+- **Response `200 OK`:**
+  ```json
+  {
+    "chart_type": "line", "title": "Monthly Total Revenue trend",
+    "dataset_id": "...", "dataset_name": "sales",
+    "x_field": "order_date", "y_field": "revenue",
+    "x_label": "Order date", "y_label": "Total Revenue",
+    "data": [{ "x": "2026-01", "y": 12840.0 }],
+    "truncated": false,
+    "spec": { "...": "the validated request" },
+    "rationale": null
+  }
+  ```
+  Bar/pie/line `x` is the category or time bucket; histogram `x` is the bin label and `y` the count; scatter `x`/`y` are numbers (capped at `limit`, max 500).
+- **Errors:** `404 DATASET_NOT_FOUND`, `422 VALIDATION_ERROR`, `422 INVALID_CHART_REQUEST`, `400 QUERY_EXECUTION_ERROR`.
+
+### `GET /api/v1/datasets/{dataset_id}/charts/suggestions`
+Up to 8 charts chosen from the dataset's profile and computed from its data: monthly trend of the main measure, totals by up to two categorical columns, share pie (≤ 8 categories), measure histogram, spend-vs-measure scatter and monthly `measure / spend` ratio (ROAS) when spend-like and date columns exist. Columns named like IDs (`id`, `*_id`, `*_key`) are excluded as measures.
+- **Response:** `{ "dataset_id": "...", "dataset_name": "...", "charts": [ChartResponse with "rationale"] }`.
 
 ---
 
-## 4. Analysis Session Endpoints (`/api/v1/sessions`)
+## 4. Analysis Session Endpoints (`/api/v1/sessions`) — Implemented
+
+A session holds the **selected datasets** (ordered) and the **active dataset** used as analysis context. The selection is the authorization boundary for queries.
 
 ### `POST /api/v1/sessions`
-Create a new analysis session bound to a dataset.
-- **Request:**
-  ```json
-  {
-    "dataset_id": "550e8400-e29b-41d4-a716-446655440000",
-    "title": "Q4 Regional Revenue Exploration"
-  }
-  ```
-- **Response `201 Created`:**
+```json
+{ "title": "Analysis workspace", "dataset_ids": ["<id-a>", "<id-b>"], "active_dataset_id": "<id-b>" }
+```
+All fields optional. Duplicate IDs are removed. If `active_dataset_id` is omitted, the first selected dataset becomes active.
+- **Response `201`:** `SessionResponse`
   ```json
   {
     "id": "9f8c7b6a-1111-4222-8333-444455556666",
-    "dataset_id": "550e8400-e29b-41d4-a716-446655440000",
-    "title": "Q4 Regional Revenue Exploration",
+    "title": "Analysis workspace",
+    "dataset_ids": ["<id-a>", "<id-b>"],
+    "active_dataset_id": "<id-b>",
     "created_at": "2026-12-17T18:05:00Z",
     "updated_at": "2026-12-17T18:05:00Z"
   }
   ```
-- **Errors:** `404 DATASET_NOT_FOUND`, `422 VALIDATION_ERROR`.
+- **Errors:** `404 DATASET_NOT_FOUND` (unknown ID), `403 DATASET_NOT_IN_SESSION` (active dataset not in `dataset_ids`), `422 VALIDATION_ERROR`.
 
-### `GET /api/v1/sessions`
-List analysis sessions (optionally filtered by `?dataset_id=...&limit=20&offset=0`).
-- **Response `200 OK`:**
-  ```json
-  {
-    "items": [
-      {
-        "id": "9f8c7b6a-1111-4222-8333-444455556666",
-        "dataset_id": "550e8400-e29b-41d4-a716-446655440000",
-        "title": "Q4 Regional Revenue Exploration",
-        "created_at": "2026-12-17T18:05:00Z",
-        "updated_at": "2026-12-17T18:05:00Z"
-      }
-    ],
-    "total": 1,
-    "limit": 20,
-    "offset": 0
-  }
-  ```
+### `GET /api/v1/sessions?limit=20&offset=0`
+Most recently updated first. `{ "items": [SessionResponse], "total", "limit", "offset" }`.
 
 ### `GET /api/v1/sessions/{session_id}`
-Retrieve a session with its ordered messages and query execution metadata.
-- **Response `200 OK`:**
-  ```json
-  {
-    "id": "9f8c7b6a-1111-4222-8333-444455556666",
-    "dataset_id": "550e8400-e29b-41d4-a716-446655440000",
-    "title": "Q4 Regional Revenue Exploration",
-    "messages": [
-      {
-        "id": "msg_01",
-        "role": "user",
-        "content": "What are total sales by region?",
-        "execution": null,
-        "created_at": "2026-12-17T18:06:00Z"
-      }
-    ],
-    "created_at": "2026-12-17T18:05:00Z",
-    "updated_at": "2026-12-17T18:06:00Z"
-  }
-  ```
-- **Errors:** `404 SESSION_NOT_FOUND`.
+`SessionResponse`; `404 SESSION_NOT_FOUND`. Message history is **not** persisted yet.
 
-### `DELETE /api/v1/sessions/{session_id}`
-Delete an analysis session and its message/query history.
-- **Response:** `204 No Content`
-- **Errors:** `404 SESSION_NOT_FOUND`.
+### `PUT /api/v1/sessions/{session_id}/datasets`
+Replace the selection: `{ "dataset_ids": [...], "active_dataset_id": "..." | null }`. Same validation and errors as create, plus `404 SESSION_NOT_FOUND`.
+
+### `DELETE /api/v1/sessions/{session_id}` — Planned
+Not implemented yet.
 
 ---
 
 ## 5. Query & Copilot Endpoints (`/api/v1/sessions/{session_id}`)
 
-### `POST /api/v1/sessions/{session_id}/queries`
-Submit a natural-language analytical question to the AI Agent Orchestrator.
-- **Request:**
+### `POST /api/v1/sessions/{session_id}/queries` — Implemented (AI provider pending)
+Ask a natural-language question using **every dataset selected in the session** as context.
+- **Request (`extra` keys forbidden):**
   ```json
-  {
-    "question": "Which top 5 regions had the highest total sales?"
-  }
+  { "question": "Compare revenue across both files", "dataset_ids": ["<id-a>", "<id-b>"] }
   ```
+  `question`: 1–2000 non-blank characters. `dataset_ids` (optional) narrows the context and **must be a subset of the session's selection**; omitted means all selected datasets.
+- **Behavior:** the service resolves the authorized datasets, builds a bounded schema context for each (ID, table alias, name, active flag, row count, ≤ 200 column names/types) inside `<datasets>` delimiters marked as untrusted data, then calls the configured `LLMProvider`.
 - **Response `200 OK`:**
   ```json
   {
-    "message_id": "msg_02",
-    "execution_id": "exec_01",
-    "answer": "The West region led with $128,400.50 in total sales, followed by East at $115,200.00.",
-    "sql": "SELECT region, SUM(amount) AS total_sales FROM ds_550e8400... GROUP BY region ORDER BY total_sales DESC LIMIT 5",
-    "columns": [
-      { "name": "region", "dtype": "VARCHAR" },
-      { "name": "total_sales", "dtype": "DOUBLE" }
-    ],
-    "rows": [
-      ["West", 128400.5],
-      ["East", 115200.0]
-    ],
-    "row_count": 2,
-    "truncated": false,
-    "duration_ms": 14,
-    "chart_spec": {
-      "chart_type": "bar",
-      "title": "Top Regions by Total Sales",
-      "x_field": "region",
-      "y_field": "total_sales",
-      "series_field": null
-    }
+    "answer": "...",
+    "model": "gemini-2.5-flash",
+    "dataset_ids": ["<id-a>", "<id-b>"],
+    "active_dataset_id": "<id-a>",
+    "sql": null, "columns": null, "rows": null, "chart_spec": null
   }
   ```
-- **Errors:** `404 SESSION_NOT_FOUND`, `422 VALIDATION_ERROR` / `UNSAFE_QUERY`, `429 AI_RATE_LIMITED`, `502 AI_PROVIDER_ERROR` / `AI_INVALID_OUTPUT`, `504 QUERY_TIMEOUT`.
+  `sql`, `columns`, `rows` and `chart_spec` are reserved for the tool-calling orchestrator (FR-06/07) and are always `null` today.
+- **Errors:** `404 SESSION_NOT_FOUND`, `403 DATASET_NOT_IN_SESSION`, `422 NO_DATASETS_SELECTED`, `422 VALIDATION_ERROR`, **`501 AI_PROVIDER_NOT_CONFIGURED`** (current behavior until the Gemini adapter is implemented). Planned: `429 AI_RATE_LIMITED`, `502 AI_PROVIDER_ERROR` / `AI_INVALID_OUTPUT`, `504 QUERY_TIMEOUT`.
 
-### `POST /api/v1/sessions/{session_id}/sql`
+### `POST /api/v1/sessions/{session_id}/sql` — Planned
 Execute a user-supplied or edited read-only SQL query directly against the session's dataset (bypasses LLM, enforces `SQLSafetyValidator`).
 - **Request:**
   ```json
@@ -280,6 +254,20 @@ Execute a user-supplied or edited read-only SQL query directly against the sessi
   }
   ```
 - **Errors:** `400 QUERY_EXECUTION_ERROR`, `404 SESSION_NOT_FOUND`, `422 UNSAFE_QUERY`, `504 QUERY_TIMEOUT`.
+
+---
+
+## 6. System Endpoint — Implemented
+
+### `GET /api/v1/system`
+Non-secret runtime configuration for the Settings page (the API key is never returned).
+```json
+{
+  "app_name": "Data Analyst Copilot API", "version": "0.1.0", "environment": "development",
+  "llm_provider": "gemini", "llm_model": "gemini-2.5-flash", "ai_enabled": false,
+  "max_upload_mb": 50, "max_query_rows": 1000
+}
+```
 
 ---
 

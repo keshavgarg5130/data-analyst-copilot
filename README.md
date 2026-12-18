@@ -2,7 +2,20 @@
 
 An AI-assisted data analyst platform built with **React + Vite + TypeScript**, **Python + FastAPI**, **Pandas + DuckDB**, **SQLite + SQLAlchemy**, **Google Gemini API**, and **Docker**.
 
-> **Project Status:** Phase 1 Foundation Complete. The runnable FastAPI backend (`/api/v1/health`, SQLite initialization, structured errors/logging) and React + Vite + TypeScript + Tailwind + Recharts frontend are implemented and verified. Dataset ingestion (Phase 2) and Gemini orchestration (Phase 3) are not yet implemented. See [docs/project/feature-status.md](docs/project/feature-status.md).
+> **Project Status:** Dataset ingestion, profiling, data quality, computed charts and multi-dataset analysis sessions are implemented and verified, behind a six-page React workspace. The Gemini adapter is **not** implemented yet, so Copilot questions return `501 AI_PROVIDER_NOT_CONFIGURED`. See [docs/project/feature-status.md](docs/project/feature-status.md).
+
+## Using the Workspace
+
+| Page | Route | What it does |
+| :--- | :--- | :--- |
+| Overview | `/` | Dataset/row/column totals, recent uploads and sessions, quick links |
+| AI Copilot | `/copilot` | Ask questions with all selected datasets as context (needs AI provider) |
+| Datasets | `/datasets` | Upload several CSVs at once (picker or drag-and-drop), select/activate/delete datasets, view column profiles and sample rows |
+| Charts & Analytics | `/charts` | Charts computed from your data: suggestions per selected dataset, chart builder, pinned charts, expand and CSV export |
+| Data Quality | `/quality` | Missing values, duplicates, unique counts, outliers per dataset |
+| Settings | `/settings` | Workspace session, AI provider status, backend limits |
+
+The dataset selection (and the active dataset) is shared by every page and saved in the backend analysis session, so it survives navigation and refreshes.
 
 ## Start Here
 

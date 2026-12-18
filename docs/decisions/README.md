@@ -19,3 +19,4 @@ All significant architectural, data-model, AI-safety, and tooling decisions must
 | `0003` | [Gemini Provider Abstraction](0003-gemini-provider-abstraction.md) | Accepted | 2026-12-17 |
 | `0004` | [SQLite for Initial Transactional Persistence](0004-sqlite-initial-persistence.md) | Accepted | 2026-12-17 |
 | `0005` | [Controlled Tool Execution for AI Orchestration](0005-controlled-tool-execution.md) | Accepted | 2026-12-17 |
+| `0006` | [Frontend Routing and Session-Held Multi-Dataset Workspace State](0006-frontend-routing-and-workspace-state.md) | Accepted | 2026-12-18 |

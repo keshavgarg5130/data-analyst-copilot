@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Dataset ingestion (FR-01–03): CSV upload with type/size/empty validation, DuckDB → Parquet storage, column profiling, list/detail/sample rows, deletion.
+- Data-quality report (`GET /datasets/{id}/quality`): missing values, duplicate rows, unique counts, constant/empty columns, 1.5×IQR outliers.
+- Charts: `POST /datasets/{id}/charts` (bar, line, pie, scatter, histogram; sum/avg/count/min/max/ratio; time grains) and data-driven `GET /datasets/{id}/charts/suggestions` (monthly trends, totals by category/channel, distributions, spend vs revenue, monthly ROAS).
+- Analysis sessions with multi-dataset selection and active dataset (`/api/v1/sessions`, `PUT /sessions/{id}/datasets`); `POST /sessions/{id}/queries` builds context from all authorized selected datasets (`403 DATASET_NOT_IN_SESSION` outside the selection).
+- `GET /api/v1/system` (non-secret configuration).
+- Multi-page frontend with `react-router-dom`: Overview, AI Copilot, Datasets, Charts & Analytics, Data Quality, Settings; multi-file drag-and-drop upload with per-file progress, failure list and retry; workspace-wide dataset selection; chart grid with pin, expand and CSV export.
+- ADR-0006 (frontend routing and session-held workspace state).
 - Phase 1 application foundation:
   - FastAPI modular monolith under `backend/` (`create_app`, Pydantic `Settings`, structured JSON logging with secret redaction, `X-Request-ID`, global `ErrorEnvelope` handlers, SQLite + SQLAlchemy 2.0 initialization, `/api/v1/health`, `/health`, `/ready`, `LLMProvider` abstraction + factory, and Pytest unit/integration suite).
   - React + Vite + TypeScript + Tailwind CSS + Recharts workspace under `frontend/` (`Header`, `Sidebar`, `WorkspacePage`, `DatasetSection`, `AnalysisWorkspace`, `ChartCard`, centralized `apiRequest`/`ApiClientError`, `useBackendHealth` hook, and Vitest test suite).
@@ -16,3 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Canonical agent instructions (`AGENTS.md`, `backend/AGENTS.md`, `frontend/AGENTS.md`).
 - Agent adapters (`GEMINI.md`, `CLAUDE.md`, `.cursor/rules/`) and reusable task workflows (`.agent/workflows/`).
 - Baseline `.env.example` template and root `README.md`.
+
+### Changed
+- Replaced the Phase 1 single-screen `WorkspacePage` with the routed `AppShell`.
+- `backend/pyproject.toml`: added `python-multipart`; removed mypy `python_version` pin.
+- CORS now allows `PUT`.

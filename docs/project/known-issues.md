@@ -4,7 +4,12 @@
 
 ## Active Issues
 
-*No active application bugs — the repository is currently in Phase 0 (pre-implementation bootstrap).*
+- **AI answers unavailable:** `POST /api/v1/sessions/{id}/queries` validates the multi-dataset context but returns `501 AI_PROVIDER_NOT_CONFIGURED` because the Gemini adapter (FR-05) is not implemented. The Copilot page shows this explicitly. Natural-language chart generation therefore does not work yet; charts come from backend suggestions and the chart builder.
+- **Chat history and pinned charts are browser-local:** stored in `localStorage` per session; there is no server-side message history yet.
+- **No authentication:** session-level dataset authorization means “selected in this session”. Datasets are visible to anyone who can reach the API (local single-user model). See [ADR-0006](../decisions/0006-frontend-routing-and-workspace-state.md).
+- **CSV only:** Parquet uploads are not supported yet.
+- **UI not visually verified in a browser by automated checks:** behavior is covered by Vitest/RTL tests; no screenshot or E2E browser tests exist.
+- **Frontend bundle:** Recharts is split into its own chunk (`charts`) but is still loaded eagerly.
 
 ## Known Architectural / Environment Constraints (Design Baseline)
 
@@ -13,4 +18,5 @@
 
 ## Resolved Issues
 
-*None recorded yet.*
+- **2026-12-18 — `mypy` failed on Python ≥ 3.10 environments:** `backend/pyproject.toml` pinned `python_version = "3.9"`, so mypy could not parse installed `pydantic` (uses `match`). The pin was removed; Python 3.9 syntax compatibility remains enforced by ruff `target-version = "py39"`.
+- **2026-12-18 — Concurrent uploads could drop selections:** when several uploads finished in the same tick, the auto-selection validated against a stale dataset list and dropped earlier uploads. Fixed with a synchronously updated known-IDs ref in `WorkspaceContext`; covered by `tests/upload.test.tsx`.

@@ -1,6 +1,6 @@
 # Frontend Architecture
 
-> **Status:** Phase 1 Foundation Implemented (`React + Vite + TypeScript + Tailwind CSS + Recharts + Vitest`). Dataset ingestion and Copilot query features remain planned for Phases 2–3. Follows [frontend/AGENTS.md](../../frontend/AGENTS.md).
+> **Status:** Multi-page workspace implemented (`React + Vite + TypeScript + Tailwind CSS + Recharts + react-router-dom + Vitest`): six routed pages under a shared `AppShell`, workspace-wide dataset selection synced to the backend session ([ADR-0006](../decisions/0006-frontend-routing-and-workspace-state.md)). AI answers depend on the pending Gemini adapter. Follows [frontend/AGENTS.md](../../frontend/AGENTS.md).
 
 ---
 
@@ -16,31 +16,35 @@ frontend/
 ├── src/
 │   ├── main.tsx                 # React root mount
 │   ├── index.css                # Tailwind CSS v4 entrypoint
-│   ├── App.tsx                  # Top-level app shell rendering WorkspacePage
+│   ├── App.tsx                  # Route table under AppShell + WorkspaceProvider
 │   ├── api/
 │   │   ├── client.ts            # Fetch wrapper, VITE_API_BASE_URL, ApiClientError
 │   │   ├── types.ts             # Shared TypeScript DTOs & AsyncState union
-│   │   └── health.ts            # /api/v1/health endpoint wrapper (implemented)
+│   │   ├── health.ts            # /api/v1/health
+│   │   ├── datasets.ts          # upload (XHR progress), list, detail, delete, quality, charts
+│   │   ├── sessions.ts          # sessions, selection sync, questions
+│   │   └── system.ts            # /api/v1/system
 │   ├── pages/
-│   │   └── WorkspacePage.tsx    # Primary layout shell + backend health status + feature placeholders
+│   │   └── *Page.tsx            # Overview, Copilot, Datasets, Charts, Quality, Settings, NotFound
 │   ├── features/
-│   │   ├── layout/              # Sidebar, Header (implemented)
-│   │   ├── datasets/            # DatasetSection placeholder (Phase 2 ingestion planned)
-│   │   └── copilot-chat/        # AnalysisWorkspace placeholder (Phase 3 AI chat planned)
+│   │   ├── workspace/           # WorkspaceContext (datasets, selection, session, pins, chat)
+│   │   ├── charts/              # ChartRenderer, ChartCard, ChartBuilder
+│   │   ├── datasets/            # UploadPanel, useMultiUpload, DatasetSelector, DatasetTable, DatasetProfile
+│   │   └── layout/              # AppShell, Sidebar, Header, navigation
 │   ├── components/
-│   │   ├── ui/                  # Panel, StatusBadge, EmptyState, ErrorBanner (implemented)
-│   │   └── charts/              # ChartCard powered by Recharts (implemented; empty state in Phase 1)
-│   └── hooks/
-│       └── useBackendHealth.ts  # Health polling/refresh hook with AbortController
-└── tests/
-    └── setup.ts                 # Vitest + @testing-library/jest-dom + ResizeObserver polyfill
+│   │   └── ui/                  # Button, Panel, PageHeader, StatCard, Modal, Skeleton, EmptyState, ErrorBanner, StatusBadge
+│   ├── hooks/                   # useBackendHealth, useAsync, useSystemInfo
+│   └── utils/format.ts          # number/date/bytes formatting, CSV export
+└── tests/                       # setup (Recharts sizing mock), fixtures, page/feature tests
 ```
 
 ---
 
 ## 2. Pages, Features & Component Rules
 
-- **Pages (`src/pages/`):** Compose feature modules, read URL params (`datasetId`, `sessionId`), and define high-level layout—pages contain minimal state logic.
+- **Routing:** `react-router-dom` v6 — `/`, `/copilot`, `/datasets`, `/charts`, `/quality`, `/settings`, plus a not-found route, all nested in `AppShell` (sidebar `NavLink`s, header with active-dataset indicator and API status).
+- **Workspace state:** `WorkspaceProvider` (`src/features/workspace/`) owns the dataset list, `selectedIds`/`activeId` (persisted via `PUT /sessions/{id}/datasets`; only the session ID lives in `localStorage`), pinned chart specs and the chat transcript (per-session `localStorage`).
+- **Pages (`src/pages/`):** Compose feature modules and define high-level layout—pages contain minimal state logic.
 - **Feature Modules (`src/features/<feature>/`):** Encapsulate feature-specific components, custom hooks (e.g., `useDatasets.ts`, `useCopilotQuery.ts`), and co-located `*.test.tsx` tests.
 - **Presentational Components (`src/components/` & leaf components):** Accept explicit typed props, avoid direct API calls, and handle rendering cleanly for `loading`, `empty`, `error`, and `success` states.
 

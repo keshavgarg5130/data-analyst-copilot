@@ -1,7 +1,7 @@
 # backend/AGENTS.md — Backend Scoped Instructions
 
 > **Scope:** Applies to all files under `backend/`. Extends—and never overrides—the root [AGENTS.md](../AGENTS.md).
-> **Current State:** Phase 1 foundation implemented (`main.py`, `core/`, `api/routes/health.py`, `db/database.py`, `schemas/`, `services/health_service.py`, `ai/providers/`). Feature modules (`repositories/`, `analytics/`, `ai/agent/`, `ai/tools/`) are planned for Phases 2–3.
+> **Current State:** Health, datasets, quality, charts, sessions, queries and system routes implemented (`repositories/`, `analytics/` engine/charts/quality, `services/` dataset/chart/session). `ai/agent/`, `ai/tools/` and the Gemini adapter are still planned; the provider factory raises `501 AI_PROVIDER_NOT_CONFIGURED`.
 
 ---
 

@@ -2,115 +2,100 @@
 
 > **Canonical Handoff Record:** This file must always reflect the **actual current repository state**—never an outdated conversation summary. Every AI coding agent must read this file before making changes and update it (preserving relevant history) before finishing any state-changing task.
 
-**Last Updated:** 2026-12-17
-**Current Repository State:** Phase 1 Foundation Complete (Backend + Frontend Runnable & Verified; Docker Compose Unverified)
+**Last Updated:** 2026-12-18
+**Current Repository State:** Phase 2 (datasets) complete plus multi-dataset sessions, charts, data quality and a six-page UI. Gemini adapter (Phase 3) not started. Work is on branch `feat/multi-dataset-workspace`.
 
 ---
 
 ## 1. Project Overview
 
-**Data Analyst Copilot** is an AI-assisted tabular data analysis platform. Users will upload CSV/Parquet datasets, inspect schemas and summary profiles, ask natural-language analytical questions powered by the **Google Gemini API**, execute validated read-only **DuckDB/Pandas** SQL queries, and review insights, tabular results, and charts in a **React + Vite + TypeScript + Tailwind CSS + Recharts** workspace backed by **Python + FastAPI**, **DuckDB/Pandas**, and **SQLite + SQLAlchemy 2.0**.
+**Data Analyst Copilot** is an AI-assisted tabular data analysis platform: upload CSV datasets, inspect profiles and data quality, explore computed charts, and (once the Gemini adapter lands) ask natural-language questions across several selected datasets. Stack: **React + Vite + TypeScript + Tailwind CSS + Recharts + react-router-dom** frontend, **FastAPI + DuckDB/Pandas + SQLite/SQLAlchemy 2.0** backend.
 
-See [docs/project/requirements.md](requirements.md) for functional (`FR-01`–`FR-09`) and non-functional (`NFR-01`–`NFR-05`) requirements.
+See [docs/project/requirements.md](requirements.md).
 
 ---
 
 ## 2. Current Architecture
 
-- **Architectural Pattern:** Feature-oriented **modular monolith** ([ADR-0001](../decisions/0001-modular-monolith.md)).
-- **Implemented Backend (`backend/app/`):**
-  - `main.py` (`create_app()` factory, lifespan DB initialization, CORS, `X-Request-ID`, global `ErrorEnvelope` handlers).
-  - `core/` (`config.py` with Pydantic Settings, `logging.py` with JSON formatting & secret redaction, `exceptions.py`).
-  - `api/` (`router.py`, `deps.py`, `routes/health.py` exposing `/api/v1/health`, `/health`, `/ready`).
-  - `db/` (`database.py` SQLite + SQLAlchemy 2.0 engine with `PRAGMA foreign_keys=ON` and WAL mode; `models/base.py`).
-  - `schemas/` (`common.py`, `health.py`), `services/` (`health_service.py`).
-  - `ai/providers/` (`base.py` `LLMProvider` protocol, `factory.py` failing explicitly with `501 AI_PROVIDER_NOT_CONFIGURED` until Phase 3).
-  - Reserved Phase 2–3 packages: `repositories/`, `analytics/`, `ai/agent/`, `ai/tools/`.
-- **Implemented Frontend (`frontend/src/`):**
-  - `api/` (`client.ts` with `VITE_API_BASE_URL` and `ApiClientError`, `health.ts`, `types.ts`).
-  - `hooks/useBackendHealth.ts` (`AbortController`, loading/success/error states).
-  - `features/layout/` (`Sidebar.tsx`, `Header.tsx`), `features/datasets/DatasetSection.tsx`, `features/copilot-chat/AnalysisWorkspace.tsx`.
-  - `components/ui/` (`Panel.tsx`, `StatusBadge.tsx`, `EmptyState.tsx`, `ErrorBanner.tsx`) and `components/charts/ChartCard.tsx` (Recharts).
-  - `pages/WorkspacePage.tsx`, `App.tsx`, `main.tsx`.
-
-See [docs/architecture/overview.md](../architecture/overview.md), [backend-architecture.md](../architecture/backend-architecture.md), and [frontend-architecture.md](../architecture/frontend-architecture.md).
+- **Backend (`backend/app/`):**
+  - `api/routes/`: `health.py`, `datasets.py` (upload/list/detail/delete/quality/charts/suggestions), `sessions.py` (create/list/get/`PUT datasets`/queries), `system.py`.
+  - `analytics/`: `engine.py` (DuckDB ingest CSV→Parquet, profiling, sample rows, `quote_ident`), `charts.py` (category/time/histogram/scatter aggregation), `quality.py` (duplicates, IQR outliers, findings).
+  - `services/`: `dataset_service.py`, `chart_service.py` (spec validation + suggestion planner), `session_service.py` (selection validation, context resolution/authorization, prompt context block, provider call).
+  - `repositories/`: `dataset_repo.py`, `session_repo.py`. `db/models/dataset.py`: `datasets`, `analysis_sessions`, `session_datasets` (FK cascade; active dataset `SET NULL`).
+  - `ai/providers/factory.py` still raises `501 AI_PROVIDER_NOT_CONFIGURED`; `api/deps.get_provider_factory` is overridable in tests.
+- **Frontend (`frontend/src/`):** `App.tsx` routes under `features/layout/AppShell.tsx`; `features/workspace/WorkspaceContext.tsx` (datasets, selection synced to session, pinned charts, chat); `features/datasets/` (UploadPanel, useMultiUpload, DatasetSelector, DatasetTable, DatasetProfile); `features/charts/` (ChartRenderer, ChartCard, ChartBuilder); `pages/` (Overview, Copilot, Datasets, Charts, Quality, Settings, NotFound).
+- **ADRs:** 0001–0005 plus [ADR-0006](../decisions/0006-frontend-routing-and-workspace-state.md) (routing + session-held selection).
 
 ---
 
 ## 3. Current Development Phase
 
-- **Active Phase:** **Phase 1 Complete** -> Next is **Phase 2: Dataset Ingestion, Profiling & Persistence**.
-- See [docs/project/implementation-plan.md](implementation-plan.md).
+- Phase 2 complete; multi-dataset workspace and analytics UI complete. **Next:** Phase 3 — Gemini adapter and tool-calling orchestrator.
 
 ---
 
 ## 4. Implemented Features
 
-- **Phase 0:** Canonical `AGENTS.md`, scoped `AGENTS.md`, adapters (`GEMINI.md`, `CLAUDE.md`, `.cursor/rules/`), `.agent/workflows/`, `docs/` specs, and ADRs `0001`–`0005`.
-- **Phase 1 Backend:** FastAPI app factory, Pydantic Settings, SQLite initialization, `/api/v1/health`, `/health`, `/ready`, CORS, `X-Request-ID`, structured JSON logging, centralized error envelope, `LLMProvider` protocol & factory.
-- **Phase 1 Frontend:** React + Vite + TypeScript + Tailwind CSS v4 + Recharts workspace shell, sidebar/header/dataset/chat layout, live `/api/v1/health` status indicator with loading/success/error/retry states.
-- **Phase 1 Tooling & Containers:** `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf`, `docker-compose.yml`, `scripts/dev.sh`, `scripts/verify.sh`.
+- Multi-file CSV upload (one request per file, bounded concurrency 3, per-file progress via XHR, separate failed/succeeded lists, retry, client pre-check of extension/size; backend validates type, size, emptiness, parse).
+- Dataset list/profile/sample rows/delete with confirmation.
+- Multi-dataset selection (select/deselect/select all/clear/active) shared across pages, persisted in the backend session, restored on refresh; deleted datasets are dropped from selections.
+- `POST /sessions/{id}/queries`: resolves all selected (or an allowed subset of) datasets, rejects others with `403`, builds a delimited untrusted-metadata context for every dataset, calls the provider.
+- Charts & Analytics: backend-computed suggestions per selected dataset (monthly trend, totals by category/channel, share pie, distribution, spend vs revenue, monthly ROAS), chart builder, pinning (per session), expand dialog with data table, CSV export.
+- Data Quality page backed by `GET /datasets/{id}/quality`; unsupported metrics shown as `n/a`.
+- Overview (real totals, recent uploads, recent sessions), Settings (session, AI provider status, backend limits, reset workspace).
 
 ---
 
-## 5. Verified Features
+## 5. Verified Features (observed 2026-12-18 after final code edit)
 
-| Item | Command / Method | Observed Result |
+| Item | Command | Observed Result |
 | :--- | :--- | :--- |
-| Backend unit & integration tests | `cd backend && ./.venv/bin/pytest -v` | `11 passed in 0.08s` (health, readiness, CORS, error envelope, config, DB init) |
-| Backend lint & typecheck | `ruff check app tests` & `mypy app` | `All checks passed!`, `Success: no issues found in 28 source files` |
-| Frontend Vitest tests | `cd frontend && npm test` | `2` test files, `4` tests passed (`client.test.ts`, `WorkspacePage.test.tsx`) |
-| Frontend typecheck & production build | `cd frontend && npm run typecheck && npm run build` | Passed (`vite build` built in `1.18s`) |
-| Full verification script | `./scripts/verify.sh` | Exited `0` (`All verification checks passed.`) |
-| Live frontend-to-backend connectivity | Started `uvicorn` (`:8000`) + `vite` (`:5173`) | `GET /api/v1/health` returned `200` with `CORS: http://localhost:5173`; frontend served `200` |
-| Docker Compose build/runtime | `docker compose up --build` | **Unverified** (`Implemented (Unverified)`) |
-
-See [docs/project/feature-status.md](feature-status.md).
+| Full verification | `./scripts/verify.sh` | Exited `0` (`All verification checks passed.`) |
+| Backend tests | `cd backend && ./.venv/bin/pytest` | `32 passed` (11 existing + 21 new: datasets, quality, charts, sessions/authorization, system) |
+| Backend lint/types | `ruff check app tests`, `mypy app` | `All checks passed!`, `Success: no issues found in 44 source files` |
+| Frontend tests | `cd frontend && npm test` | `7` files, `38` tests passed |
+| Frontend typecheck/build | `npm run typecheck && npm run build` | Passed |
+| Live API smoke test | uvicorn on a temp DB, curl with two generated CSVs (500-row sales, 33-row marketing) | Uploads `201`; CORS preflight for `PUT` `200`; suggestions returned line/bar/pie/histogram (sales) and line/bar/pie/histogram/scatter/ROAS line (marketing); quality flagged 16 IQR outliers; query `501 AI_PROVIDER_NOT_CONFIGURED`; dataset outside session `403` |
+| Browser rendering | — | **Not verified** (no browser available in the environment); covered only by Vitest/RTL in jsdom |
+| Python 3.9 runtime | — | **Not run** (environment has Python 3.14); syntax kept 3.9-compatible via ruff `py39` |
+| Docker Compose | — | **Unverified** |
 
 ---
 
 ## 6. In-Progress Work
 
-- **None** (Phase 1 foundation complete; working tree holds Phase 0 doc/handoff updates + Phase 1 foundation awaiting commit/push).
+- None uncommitted. Branch `feat/multi-dataset-workspace` pushed; no PR opened.
 
 ---
 
 ## 7. Incomplete Features
 
-- **Docker verification:** `docker compose up --build` not yet executed.
-- **Phase 2 (Datasets):** `FR-01` upload & safe storage, `FR-02` Pandas/DuckDB profiling & preview, `FR-03` dataset list & deletion.
-- **Phase 3 (Copilot & AI):** `FR-04` persistent sessions, `FR-05` Gemini adapter (`google-genai`), `FR-06` read-only DuckDB SQL validator & runner, `FR-07` results table & chart specs, `FR-08` direct SQL re-run.
-- **Phase 4 (Hardening & Export):** `FR-09` CSV/JSON export, release checks.
+- **Phase 3:** Gemini adapter (FR-05), read-only SQL validator/runner (FR-06), query results/chart specs from the orchestrator (FR-07), SQL re-run (FR-08), server-side message history (FR-04).
+- Natural-language chart generation from the Copilot (UI is ready to pin a validated `chart_spec` once the backend returns one).
+- Parquet upload; `DELETE /sessions/{id}`; query result export (FR-09).
+- Docker Compose verification; real-browser/E2E tests.
 
 ---
 
 ## 8. Known Bugs & Environment Notes
 
-- **Active Application Bugs:** None observed in Phase 1 checks.
-- **Local Python Version:** macOS host has Python `3.9.6`; `backend/pyproject.toml` supports `requires-python = ">=3.9"`, while `backend/Dockerfile` builds on `python:3.11-slim`. Keep runtime-evaluated Pydantic/FastAPI annotations Python 3.9-compatible unless the host Python is upgraded.
-- **Frontend Bundle Size Warning:** `vite build` emits a chunk-size notice (`564.07 kB` JS due to Recharts); acceptable for Phase 1, optimize with manual chunking/lazy loading when features grow.
-- **Known Design Constraints:** See [docs/project/known-issues.md](known-issues.md).
+- See [known-issues.md](known-issues.md). Notable: AI returns `501`; chat and pinned charts are browser-local; no authentication.
+- mypy `python_version` pin removed (it broke `verify.sh` on Python ≥ 3.10, including the Docker image).
+- Host here: Python 3.14.4, Node 22.22.1 / npm 9.2.0.
 
 ---
 
 ## 9. Important Architectural Decisions
 
-All five foundational ADRs are `Accepted`:
-- [ADR-0001: Modular Monolith](../decisions/0001-modular-monolith.md)
-- [ADR-0002: DuckDB for Analytical SQL](../decisions/0002-duckdb-analytical-sql.md)
-- [ADR-0003: Gemini Provider Abstraction](../decisions/0003-gemini-provider-abstraction.md)
-- [ADR-0004: SQLite for Initial Persistence](../decisions/0004-sqlite-initial-persistence.md)
-- [ADR-0005: Controlled Tool Execution](../decisions/0005-controlled-tool-execution.md)
+ADR-0001…0005 (Accepted) and [ADR-0006](../decisions/0006-frontend-routing-and-workspace-state.md) (Accepted, 2026-12-18).
 
 ---
 
 ## 10. Commands for Running the Project
 
 ```bash
-# Run both backend (:8000) and frontend (:5173)
 ./scripts/dev.sh
-
-# Or run separately:
+# or
 cd backend && ./.venv/bin/uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 cd frontend && npm run dev
 ```
@@ -120,12 +105,8 @@ cd frontend && npm run dev
 ## 11. Commands for Testing
 
 ```bash
-# Run all backend & frontend checks together
 ./scripts/verify.sh
-
-# Individual checks:
-cd backend && ./.venv/bin/pytest -v
-cd backend && ./.venv/bin/ruff check app tests && ./.venv/bin/mypy app
+cd backend && ./.venv/bin/pytest && ./.venv/bin/ruff check app tests && ./.venv/bin/mypy app
 cd frontend && npm test && npm run typecheck && npm run build
 ```
 
@@ -133,31 +114,21 @@ cd frontend && npm test && npm run typecheck && npm run build
 
 ## 12. Environment Requirements
 
-- **Python:** `3.9+` locally (`backend/.venv` created with Python `3.9.6`); `3.11-slim` in Docker.
-- **Node.js:** `20+` (`v22.23.3` / npm `10.9.9` verified).
-- **Docker:** Docker `29.8.2` installed (Compose build unverified).
-- **Env Template:** [.env.example](../../.env.example) (`GEMINI_API_KEY` not required until Phase 3).
+- Python `3.9+` (`python-multipart` now required), Node `20+`. No new environment variables.
 
 ---
 
 ## 13. Recommended Next Task
 
-**Phase 2 — Dataset Ingestion, Profiling & Persistence** ([implementation-plan.md](implementation-plan.md)):
-1. Optionally verify `docker compose up --build` first if Docker runtime validation is desired before Phase 2.
-2. Add SQLAlchemy `Dataset` model (`backend/app/db/models/dataset.py`) and `DatasetRepository` (`backend/app/repositories/dataset_repo.py`).
-3. Implement upload validation, UUID file storage, DuckDB registration, and Pandas/DuckDB profiling (`backend/app/analytics/profiler.py`).
-4. Implement `/api/v1/datasets` endpoints (`POST`, `GET`, `GET /{id}`, `DELETE /{id}`) and connect the frontend `DatasetSection` UI with Pytest & Vitest tests.
+**Phase 3 — Gemini adapter:** implement `GeminiProvider` behind `LLMProvider`, return it from `create_llm_provider` when `GEMINI_API_KEY` is set, then add the read-only SQL tool over the session's selected datasets (views named `ds_<uuid-hex>`, as already used in the prompt context) and return `sql`/`columns`/`rows`/`chart_spec` (chart specs should match `ChartRequest` so the UI can pin them).
 
 ---
 
 ## 14. Important Files to Inspect
 
-- [AGENTS.md](../../AGENTS.md) | [backend/AGENTS.md](../../backend/AGENTS.md) | [frontend/AGENTS.md](../../frontend/AGENTS.md)
-- [docs/project/feature-status.md](feature-status.md) | [docs/project/implementation-plan.md](implementation-plan.md)
+- `backend/app/services/session_service.py`, `backend/app/services/chart_service.py`, `backend/app/analytics/engine.py`
+- `frontend/src/features/workspace/WorkspaceContext.tsx`, `frontend/src/pages/ChartsPage.tsx`, `frontend/src/pages/CopilotPage.tsx`
 - [docs/api/api-contracts.md](../api/api-contracts.md)
-- [backend/app/main.py](../../backend/app/main.py) | [backend/app/core/config.py](../../backend/app/core/config.py) | [backend/app/db/database.py](../../backend/app/db/database.py)
-- [frontend/src/api/client.ts](../../frontend/src/api/client.ts) | [frontend/src/pages/WorkspacePage.tsx](../../frontend/src/pages/WorkspacePage.tsx)
-- [scripts/verify.sh](../../scripts/verify.sh) | [scripts/dev.sh](../../scripts/dev.sh) | [docker-compose.yml](../../docker-compose.yml)
 
 ---
 
@@ -178,5 +149,6 @@ Before ending a session, every agent must:
 
 ## Handoff History
 
+- **2026-12-18 (Multi-dataset workspace):** Added dataset ingestion/profiling/deletion, data-quality report, computed charts and suggestions, multi-dataset analysis sessions with session-level authorization, `/system`; rebuilt the frontend as a six-page routed workspace with multi-file upload, shared dataset selection, Charts & Analytics dashboard, Data Quality and Settings. ADR-0006. Removed mypy `python_version` pin. `./scripts/verify.sh` passed (backend 32 tests, frontend 38 tests). AI answers still `501` pending Gemini adapter.
 - **2026-12-17 (Phase 1 Foundation):** Implemented FastAPI backend (`main.py`, `core/`, `api/routes/health.py`, `db/database.py`, `schemas/`, `services/health_service.py`, `ai/providers/{base,factory}.py`, 11 Pytest tests), React+Vite+TS+Tailwind+Recharts frontend (`WorkspacePage`, `Header`, `Sidebar`, `DatasetSection`, `AnalysisWorkspace`, `ChartCard`, `useBackendHealth`, `apiRequest`, 4 Vitest tests), Dockerfiles, `docker-compose.yml`, `scripts/dev.sh`, and `scripts/verify.sh`. Verified `./scripts/verify.sh` and live `/api/v1/health` connectivity (`200 OK` + CORS); Docker Compose build remains unverified.
 - **2026-12-17 (Phase 0 Bootstrap):** Created root/scoped `AGENTS.md`, multi-agent adapters (`GEMINI.md`, `CLAUDE.md`, `.cursor/rules/`), `.agent/workflows/`, `docs/` architecture/AI/API/engineering/ADR specifications (`0001`–`0005`), project state trackers, `.env.example`, `.gitignore`, `README.md`, and `CHANGELOG.md`. Verified `45` `.md`/`.mdc` files and `315` internal links. Local Git initialized on `main` (`3c84503` + subsequent updates); push to `origin` awaiting user GitHub credentials.

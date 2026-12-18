@@ -1,7 +1,7 @@
 # frontend/AGENTS.md — Frontend Scoped Instructions
 
 > **Scope:** Applies to all files under `frontend/`. Extends—and never overrides—the root [AGENTS.md](../AGENTS.md).
-> **Current State:** Phase 1 foundation implemented (React + Vite + TypeScript + Tailwind CSS + Recharts + Vitest; `/api/v1/health` integration active). Dataset and Copilot workflows remain planned for Phases 2–3.
+> **Current State:** Six-page routed workspace implemented (`react-router-dom`, `WorkspaceProvider` context, multi-file upload, multi-dataset selection, charts, data quality). Copilot answers await the backend Gemini adapter. See [ADR-0006](../docs/decisions/0006-frontend-routing-and-workspace-state.md).
 
 ---
 

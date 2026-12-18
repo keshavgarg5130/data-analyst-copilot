@@ -43,7 +43,8 @@ line-length = 100
 select = ["E", "F", "I", "UP", "B"]
 
 [tool.mypy]
-python_version = "3.9"
+# No python_version pin: mypy must parse installed deps (pydantic>=2.12 uses 3.10+ syntax).
+# Python 3.9 syntax compatibility is enforced by ruff target-version = "py39".
 strict = false
 warn_return_any = true
 warn_unused_configs = true
